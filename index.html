@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetCAD v3.0 — Proyecto: Distribuidora Elqui SpA (La Serena)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatex: {
+              950: '#090d16',
+              900: '#0f172a',
+              850: '#162033',
+              800: '#1e293b',
+            },
+            cobalt: {
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    /* Scrollbars elegantes */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    /* Estilos específicos de impresión para Informe Ejecutivo */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .tab-panel { display: none !important; }
+      #panel-report { display: block !important; padding: 0 !important; margin: 0 !important; }
+      .print-break { page-break-before: always; }
+      .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl { box-shadow: none !important; }
+      .border { border-color: #cbd5e1 !important; }
+    }
+
+    .cad-cursor-crosshair { cursor: crosshair; }
+    .cad-cursor-grab { cursor: grab; }
+    .cad-cursor-grabbing { cursor: grabbing; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast / Notificación flotante (sin alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- ===================================================================== -->
+  <!-- ENCABEZADO PROFESIONAL (NAVBAR)                                       -->
+  <!-- ===================================================================== -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-lg no-print">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Identidad del Proyecto -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center shadow-md border border-blue-400/30">
+          <i class="fa-solid fa-network-wired text-white text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">NetCAD <span class="text-blue-400 font-mono-tech text-sm">v3.0</span></h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <i class="fa-solid fa-circle-check mr-1"></i> ANSI/TIA-568.2-D OK
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Proyecto: <strong class="text-slate-200">Distribuidora Elqui SpA</strong> · Galpón Industrial, La Serena (76,00 m × 30,00 m)</p>
+        </div>
+      </div>
+
+      <!-- Botones de Acción Rápida -->
+      <div class="flex items-center gap-2">
+        <button onclick="resetToOptimalCase()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-2 shadow-sm" title="Restaurar configuración óptima del caso resuelto">
+          <i class="fa-solid fa-rotate-left text-blue-400"></i>
+          <span>Cargar Caso Resuelto</span>
+        </button>
+        <button onclick="switchTab('report'); setTimeout(() => window.print(), 250);" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition flex items-center gap-2 shadow-md shadow-blue-950/50">
+          <i class="fa-solid fa-file-pdf"></i>
+          <span>Exportar Informe</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Pestañas de Navegación -->
+    <nav class="bg-slate-950/70 border-t border-slate-800/80 overflow-x-auto">
+      <div class="max-w-[1600px] mx-auto px-4 flex items-center gap-1 py-1.5" id="nav-tabs">
+        <button data-tab="cad" onclick="switchTab('cad')" class="nav-btn active px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 whitespace-nowrap transition bg-blue-600 text-white shadow">
+          <i class="fa-solid fa-compass-drafting"></i>
+          <span>1. Plano &amp; Trazado CAD</span>
+        </button>
+        <button data-tab="racks" onclick="switchTab('racks')" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 whitespace-nowrap transition">
+          <i class="fa-solid fa-server"></i>
+          <span>2. Diseño de Racks (Elevación)</span>
+        </button>
+        <button data-tab="links" onclick="switchTab('links')" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 whitespace-nowrap transition">
+          <i class="fa-solid fa-table-list"></i>
+          <span>3. Registro Enlaces &amp; TIA-606</span>
+        </button>
+        <button data-tab="budget" onclick="switchTab('budget')" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 whitespace-nowrap transition">
+          <i class="fa-solid fa-calculator"></i>
+          <span>4. Cubicación &amp; Presupuesto (CLP)</span>
+        </button>
+        <button data-tab="gantt" onclick="switchTab('gantt')" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 whitespace-nowrap transition">
+          <i class="fa-solid fa-calendar-days"></i>
+          <span>5. Carta Gantt &amp; Riesgos</span>
+        </button>
+        <button data-tab="report" onclick="switchTab('report')" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 whitespace-nowrap transition">
+          <i class="fa-solid fa-file-contract"></i>
+          <span>6. Informe Técnico Ejecutivo</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENIDO PRINCIPAL                                                   -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5">
+
+    <!-- =================================================================== -->
+    <!-- MÓDULO 1: PLANO & TRAZADO CAD INTERACTIVO                           -->
+    <!-- =================================================================== -->
+    <section id="panel-cad" class="tab-panel space-y-4">
+      <!-- Barra superior de KPIs de ingeniería -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Escala Calibrada</p>
+          <p class="text-base font-bold font-mono-tech text-slate-900 mt-0.5">76,00 × 30,00 m</p>
+          <p class="text-[11px] text-slate-500">Galpón 64m + Patio 12m</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Enlaces UTP</p>
+          <p id="kpi-total-links" class="text-base font-bold font-mono-tech text-blue-600 mt-0.5">72 enlaces</p>
+          <p class="text-[11px] text-slate-500">62 bocas + 6 AP + 4 Cám.</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Enlace Máximo</p>
+          <p id="kpi-max-length" class="text-base font-bold font-mono-tech text-emerald-600 mt-0.5">64,8 m</p>
+          <p class="text-[11px] text-emerald-700 font-medium">Límite TIA-568: ≤ 90,0 m</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Topología &amp; Racks</p>
+          <p class="text-base font-bold font-mono-tech text-slate-900 mt-0.5">2 Racks (Estrella)</p>
+          <p class="text-[11px] text-slate-500">R1 MDF + R2 IDF (OM3)</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cable Horizontal</p>
+          <p id="kpi-cable-meters" class="text-base font-bold font-mono-tech text-slate-900 mt-0.5">2.785 m</p>
+          <p class="text-[11px] text-slate-500">Incl. bajadas + 10% merma</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Certificación</p>
+          <p id="kpi-compliance" class="text-base font-bold font-mono-tech text-emerald-600 mt-0.5">100% CUMPLE</p>
+          <p class="text-[11px] text-slate-500">TIA-568.2-D / TIA-606</p>
+        </div>
+      </div>
+
+      <!-- Área Principal CAD: Herramientas Izquierda + Canvas Central + Inspector Derecha -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <!-- Panel Lateral Izquierdo: Herramientas & Capas -->
+        <div class="lg:col-span-3 space-y-4">
+          <!-- Herramientas de Dibujo -->
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-pen-ruler text-blue-600"></i> Herramientas CAD
+            </h2>
+            <div class="grid grid-cols-2 gap-2" id="cad-tools">
+              <button data-tool="select" onclick="setCadTool('select')" class="cad-tool-btn active bg-blue-600 text-white p-2.5 rounded-lg text-xs font-semibold flex flex-col items-center gap-1.5 border border-blue-600 transition">
+                <i class="fa-solid fa-arrow-pointer text-sm"></i>
+                <span>Seleccionar</span>
+              </button>
+              <button data-tool="measure" onclick="setCadTool('measure')" class="cad-tool-btn bg-slate-50 hover:bg-slate-100 text-slate-700 p-2.5 rounded-lg text-xs font-medium flex flex-col items-center gap-1.5 border border-slate-200 transition">
+                <i class="fa-solid fa-ruler-combined text-sm text-amber-600"></i>
+                <span>Medir (m)</span>
+              </button>
+              <button data-tool="add-double" onclick="setCadTool('add-double')" class="cad-tool-btn bg-slate-50 hover:bg-slate-100 text-slate-700 p-2.5 rounded-lg text-xs font-medium flex flex-col items-center gap-1.5 border border-slate-200 transition">
+                <i class="fa-solid fa-ethernet text-sm text-blue-600"></i>
+                <span>+ Salida Doble</span>
+              </button>
+              <button data-tool="add-single" onclick="setCadTool('add-single')" class="cad-tool-btn bg-slate-50 hover:bg-slate-100 text-slate-700 p-2.5 rounded-lg text-xs font-medium flex flex-col items-center gap-1.5 border border-slate-200 transition">
+                <i class="fa-solid fa-plug text-sm text-sky-600"></i>
+                <span>+ Salida Simple</span>
+              </button>
+              <button data-tool="add-ap" onclick="setCadTool('add-ap')" class="cad-tool-btn bg-slate-50 hover:bg-slate-100 text-slate-700 p-2.5 rounded-lg text-xs font-medium flex flex-col items-center gap-1.5 border border-slate-200 transition">
+                <i class="fa-solid fa-wifi text-sm text-emerald-600"></i>
+                <span>+ Access Point</span>
+              </button>
+              <button data-tool="add-cam" onclick="setCadTool('add-cam')" class="cad-tool-btn bg-slate-50 hover:bg-slate-100 text-slate-700 p-2.5 rounded-lg text-xs font-medium flex flex-col items-center gap-1.5 border border-slate-200 transition">
+                <i class="fa-solid fa-video text-sm text-purple-600"></i>
+                <span>+ Cámara IP</span>
+              </button>
+            </div>
+            <p id="tool-hint" class="text-[11px] text-slate-500 mt-2.5 bg-slate-50 p-2 rounded-lg border border-slate-200">
+              <i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> Haz clic sobre cualquier nodo en el plano para inspeccionar su ruta estrella y metraje normativo.
+            </p>
+          </div>
+
+          <!-- Control de Capas -->
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-layer-group text-blue-600"></i> Capas del Plano
+            </h2>
+            <div class="space-y-2 text-xs">
+              <label class="flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-slate-100 cursor-pointer">
+                <span class="flex items-center gap-2 font-medium text-slate-700">
+                  <span class="w-3 h-3 rounded-sm bg-amber-500 inline-block"></span> Bandejas Portacables
+                </span>
+                <input type="checkbox" id="layer-trays" checked onchange="renderCanvas()" class="rounded text-blue-600 focus:ring-blue-500" />
+              </label>
+              <label class="flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-slate-100 cursor-pointer">
+                <span class="flex items-center gap-2 font-medium text-slate-700">
+                  <span class="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span> Rutas Cableado UTP
+                </span>
+                <input type="checkbox" id="layer-routes" checked onchange="renderCanvas()" class="rounded text-blue-600 focus:ring-blue-500" />
+              </label>
+              <label class="flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-slate-100 cursor-pointer">
+                <span class="flex items-center gap-2 font-medium text-slate-700">
+                  <span class="w-3 h-3 rounded-full bg-emerald-400/50 border border-emerald-600 inline-block"></span> Cobertura Wi-Fi (APs)
+                </span>
+                <input type="checkbox" id="layer-wifi" checked onchange="renderCanvas()" class="rounded text-blue-600 focus:ring-blue-500" />
+              </label>
+              <label class="flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-slate-100 cursor-pointer">
+                <span class="flex items-center gap-2 font-medium text-slate-700">
+                  <span class="w-3 h-3 rounded-sm bg-slate-700 inline-block"></span> Etiquetas TIA-606
+                </span>
+                <input type="checkbox" id="layer-labels" checked onchange="renderCanvas()" class="rounded text-blue-600 focus:ring-blue-500" />
+              </label>
+              <label class="flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-slate-100 cursor-pointer">
+                <span class="flex items-center gap-2 font-medium text-slate-700">
+                  <span class="w-3 h-3 rounded-sm bg-slate-300 inline-block"></span> Grilla Métrica (2m)
+                </span>
+                <input type="checkbox" id="layer-grid" checked onchange="renderCanvas()" class="rounded text-blue-600 focus:ring-blue-500" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Solución Desafío > 90m -->
+          <div class="bg-blue-950 text-white rounded-xl p-4 border border-blue-800 shadow-sm">
+            <div class="flex items-center gap-2 text-blue-300 text-xs font-bold uppercase tracking-wider mb-1.5">
+              <i class="fa-solid fa-lightbulb text-amber-400"></i> Solución Desafío &gt; 90 m
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              Desde el MDF (R1) hasta el Patio de Carga (76 m) los enlaces superarían los <strong>90 m</strong> al sumar bajadas de 6 m y holguras (~98 m).
+            </p>
+            <p class="text-xs text-blue-200 mt-2 leading-relaxed">
+              <strong>Solución adoptada:</strong> Instalación de <strong>Rack Secundario R2 (IDF Bodega)</strong> en x=34 m, y=23 m enlazado por Fibra Óptica OM3 al MDF, reduciendo el enlace UTP más largo a <strong>64,8 m</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Centro: Lienzo CAD Interactivo -->
+        <div class="lg:col-span-6 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <!-- Toolbar Canvas -->
+          <div class="bg-slate-900 text-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="px-2 py-0.5 rounded bg-slate-800 font-mono-tech text-blue-300 border border-slate-700">
+                PLANTA 1° PISO · ESCALA 1:100
+              </span>
+              <span id="mouse-coords" class="font-mono-tech text-slate-400">X: 0,0m · Y: 0,0m</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="zoomCanvas(1.15)" class="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs" title="Acercar">
+                <i class="fa-solid fa-magnifying-glass-plus"></i>
+              </button>
+              <button onclick="zoomCanvas(0.87)" class="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs" title="Alejar">
+                <i class="fa-solid fa-magnifying-glass-minus"></i>
+              </button>
+              <button onclick="resetView()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-medium" title="Centrar Vista">
+                <i class="fa-solid fa-expand mr-1"></i> Ajustar
+              </button>
+            </div>
+          </div>
+
+          <!-- Contenedor Responsivo del Canvas -->
+          <div id="canvas-wrapper" class="relative flex-1 min-h-[440px] sm:min-h-[520px] bg-slate-100 select-none overflow-hidden">
+            <canvas id="cad-canvas" class="block w-full h-full"></canvas>
+
+            <!-- Leyenda Simbología Flotante -->
+            <div class="absolute bottom-2.5 left-2.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg px-3 py-2 shadow-sm text-[11px] flex flex-wrap gap-3">
+              <span class="flex items-center gap-1.5 font-medium"><span class="w-3 h-3 rounded-sm bg-rose-600 inline-block"></span> Rack R1/R2</span>
+              <span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block"></span> Salida Doble</span>
+              <span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> Salida Simple</span>
+              <span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Access Point</span>
+              <span class="flex items-center gap-1.5 font-medium"><span class="w-2.5 h-2.5 rotate-45 bg-purple-600 inline-block"></span> Cámara IP</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Lateral Derecho: Inspector de Elemento / Cálculo de Enlace -->
+        <div class="lg:col-span-3 space-y-4">
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-magnifying-glass-chart text-blue-600"></i> Inspector de Nodo &amp; Ruta
+            </h2>
+
+            <div id="node-inspector" class="space-y-3">
+              <!-- Contenido dinámico al hacer clic en un nodo -->
+            </div>
+          </div>
+
+          <!-- Resumen rápido de recintos -->
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-2">
+              <i class="fa-solid fa-building text-blue-600"></i> Distribución por Recinto
+            </h2>
+            <div id="room-summary-list" class="space-y-1.5 text-xs max-h-[260px] overflow-y-auto pr-1">
+              <!-- Generado por JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MÓDULO 2: DISEÑO DE RACKS (ELEVACIÓN FRONTAL U1 A Un)               -->
+    <!-- =================================================================== -->
+    <section id="panel-racks" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Módulo de Diseño de Racks — Vista de Elevación Frontal (TIA-569 / TIA-606)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Dimensionamiento con reserva mínima obligatoria ≥ 30% en unidades de rack (U), puertos de patch panel y switches.</p>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button id="btn-select-r1" onclick="selectRack('R1')" class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition">
+              Rack R1 — MDF Sala Telecom (42U Piso)
+            </button>
+            <button id="btn-select-r2" onclick="selectRack('R2')" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+              Rack R2 — IDF Bodega (15U Mural)
+            </button>
+          </div>
+        </div>
+
+        <!-- KPIs del Rack Seleccionado -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 my-4" id="rack-kpis">
+          <!-- Renderizado dinámicamente -->
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4">
+          <!-- Elevación Gráfica U1 a Un -->
+          <div class="lg:col-span-7 bg-slate-950 rounded-2xl p-4 border-2 border-slate-800 shadow-inner">
+            <div class="flex items-center justify-between text-slate-300 text-xs mb-3 pb-2 border-b border-slate-800">
+              <span id="rack-visual-title" class="font-mono-tech font-bold text-blue-400">ELEVACIÓN FRONTAL: RACK R1 (MDF) — 42U</span>
+              <span class="font-mono-tech text-[11px] text-slate-400">19" EIA-310-D</span>
+            </div>
+            <div id="rack-elevation-container" class="space-y-1 max-h-[640px] overflow-y-auto pr-1">
+              <!-- Unidades U generadas por JS -->
+            </div>
+          </div>
+
+          <!-- Panel Derecho: Catálogo de Equipos & Justificación Técnica -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-plus-circle text-blue-600"></i> Agregar Equipamiento al Rack Activo
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="rack-catalog-buttons">
+                <!-- Botones generados por JS -->
+              </div>
+              <p class="text-[11px] text-slate-500 mt-3">
+                <i class="fa-solid fa-arrows-up-down text-blue-600 mr-1"></i> Puedes subir, bajar o quitar cualquier equipo directamente desde los controles de cada unidad U en la vista de elevación.
+              </p>
+            </div>
+
+            <!-- Justificación de Dimensionamiento y Reserva 30% -->
+            <div id="rack-justification-box" class="bg-white rounded-xl p-4 border border-slate-200 space-y-3 text-xs">
+              <!-- Contenido dinámico -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MÓDULO 3: REGISTRO DE ENLACES & CONEXIONADO (TIA-606)               -->
+    <!-- =================================================================== -->
+    <section id="panel-links" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Registro Maestro de Enlaces &amp; Plan de Conexionado (ANSI/TIA-606)</h2>
+            <p class="text-xs text-slate-500">Trazabilidad completa: Salida → Cable Horizontal → Puerto Patch Panel → Puerto Switch.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="links-search" oninput="renderLinksTable()" placeholder="Buscar ID (ej: OA-07A, R2-PP1)..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <select id="links-filter-rack" onchange="renderLinksTable()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">Todos los Racks (R1 y R2)</option>
+              <option value="R1">Solo Rack R1 (MDF Oficinas)</option>
+              <option value="R2">Solo Rack R2 (IDF Bodega/Patio)</option>
+            </select>
+            <select id="links-filter-room" onchange="renderLinksTable()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">Todos los Recintos</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tabla de Enlaces -->
+        <div class="overflow-x-auto mt-4 max-h-[600px] border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-900 text-slate-200 sticky top-0 z-10">
+              <tr>
+                <th class="py-2.5 px-3 font-semibold">ID Salida (TIA-606)</th>
+                <th class="py-2.5 px-3 font-semibold">Recinto</th>
+                <th class="py-2.5 px-3 font-semibold">Tipo / Uso</th>
+                <th class="py-2.5 px-3 font-semibold">Especificación Cable</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Plano (m)</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Vertical (m)</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Holgura (m)</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Total Perm. (m)</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Estado TIA-568</th>
+                <th class="py-2.5 px-3 font-semibold">Puerto Patch Panel</th>
+                <th class="py-2.5 px-3 font-semibold">Puerto Switch</th>
+              </tr>
+            </thead>
+            <tbody id="links-table-body" class="divide-y divide-slate-200 bg-white">
+              <!-- Filas generadas dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MÓDULO 4: CUBICACIÓN DE MATERIALES & PRESUPUESTO (CLP + IVA)        -->
+    <!-- =================================================================== -->
+    <section id="panel-budget" class="tab-panel hidden space-y-4">
+      <!-- Tarjetas Resumen Financiero -->
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4" id="budget-summary-cards">
+        <!-- Generado por JS -->
+      </div>
+
+      <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Cubicación Técnica y Presupuesto Detallado en Pesos Chilenos (CLP)</h2>
+            <p class="text-xs text-slate-500">Cantidades calculadas dinámicamente desde el diseño CAD y Racks (incluye holguras de 3,3m/enlace + 10% merma). Referencia mercado Chile: Intcomex / Dartel / Sodimac Constructor.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            Moneda: CLP · IVA 19% incluido en Total General
+          </span>
+        </div>
+
+        <div class="overflow-x-auto mt-4 border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-900 text-slate-200">
+              <tr>
+                <th class="py-2.5 px-3 font-semibold">Ítem</th>
+                <th class="py-2.5 px-3 font-semibold">Categoría</th>
+                <th class="py-2.5 px-3 font-semibold">Descripción Técnica del Material / Servicio</th>
+                <th class="py-2.5 px-3 font-semibold">Fuente Cotización</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Unidad</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Cantidad</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Precio Unit. Neto</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Subtotal Neto (CLP)</th>
+              </tr>
+            </thead>
+            <tbody id="budget-table-body" class="divide-y divide-slate-200 bg-white">
+              <!-- Filas generadas dinámicamente -->
+            </tbody>
+            <tfoot id="budget-table-foot" class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+              <!-- Totales generados dinámicamente -->
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MÓDULO 5: PLANIFICACIÓN (CARTA GANTT 10 DÍAS) & MATRIZ DE RIESGOS   -->
+    <!-- =================================================================== -->
+    <section id="panel-gantt" class="tab-panel hidden space-y-5">
+      <!-- Carta Gantt -->
+      <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Planificación de Ejecución — Carta Gantt (10 Días Hábiles)</h2>
+            <p class="text-xs text-slate-500">Cuadrilla: 2 Técnicos Instaladores + 1 Supervisor de Terreno (Jornada 9 horas). Cumple restricciones operativas del cliente.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-[11px]">
+            <span class="px-2.5 py-1 rounded bg-blue-100 text-blue-800 font-semibold">Turno Diurno (08:30–18:00)</span>
+            <span class="px-2.5 py-1 rounded bg-indigo-100 text-indigo-800 font-semibold">Turno Vespertino/Nocturno (18:15–03:15)</span>
+            <span class="px-2.5 py-1 rounded bg-amber-100 text-amber-800 font-semibold">Bodega Segregada (Altura 6m)</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto mt-4 border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-900 text-slate-200">
+              <tr>
+                <th class="py-2.5 px-3 font-semibold w-10">ID</th>
+                <th class="py-2.5 px-3 font-semibold min-w-[230px]">Actividad / Partida de Obra</th>
+                <th class="py-2.5 px-3 font-semibold min-w-[140px]">Horario / Condición</th>
+                <th class="py-2.5 px-3 font-semibold">Responsable</th>
+                <th class="py-2 px-1.5 text-center font-mono-tech">D1</th>
+                <th class="py-2 px-1.5 text-center font-mono-tech">D2</th>
+                <th class="py-2 px-1.5 text-center font-mono-tech">D3</th>
+                <th class="py-2 px-1.5 text-center font-mono-tech">D4</th>
+                <th class="py-2 px-1.5 text-center font-mono-tech">D5</th>
+                <th class="py-2 px-1.5 text-center font-mono-tech">D6</th>
+                <th class="py-2 px-1.5 text-center font-mono-tech">D7</th>
+                <th class="py-2 px-1.5 text-center font-mono-tech">D8</th>
+                <th class="py-2 px-1.5 text-center font-mono-tech">D9</th>
+                <th class="py-2 px-1.5 text-center font-mono-tech">D10</th>
+              </tr>
+            </thead>
+            <tbody id="gantt-table-body" class="divide-y divide-slate-200">
+              <!-- Filas Gantt -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Matriz de Riesgos y Medidas de Seguridad -->
+      <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+        <div class="pb-4 border-b border-slate-200">
+          <h2 class="text-lg font-bold text-slate-900">Matriz de Evaluación de Riesgos (Probabilidad × Impacto) y Seguridad (DS 594 / NCh)</h2>
+          <p class="text-xs text-slate-500">Análisis técnico, operativo, financiero y prevención de riesgos laborales durante la instalación.</p>
+        </div>
+
+        <div class="overflow-x-auto mt-4 border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-900 text-slate-200">
+              <tr>
+                <th class="py-2.5 px-3 font-semibold">Código</th>
+                <th class="py-2.5 px-3 font-semibold">Categoría</th>
+                <th class="py-2.5 px-3 font-semibold">Riesgo Identificado</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Prob. (1-5)</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Imp. (1-5)</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Nivel (P×I)</th>
+                <th class="py-2.5 px-3 font-semibold">Medidas de Mitigación y EPP Obligatorio</th>
+              </tr>
+            </thead>
+            <tbody id="risks-table-body" class="divide-y divide-slate-200">
+              <!-- Filas Riesgos -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MÓDULO 6: INFORME TÉCNICO EJECUTIVO (VISTA DE IMPRESIÓN / DEFENSA)  -->
+    <!-- =================================================================== -->
+    <section id="panel-report" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm max-w-5xl mx-auto space-y-6">
+        
+        <!-- Membrete del Informe -->
+        <div class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b-2 border-slate-900">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-blue-600">Propuesta Técnica y Económica de Ingeniería</span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Sistema de Cableado Estructurado Cat 6, Red Wi-Fi y Videovigilancia IP</h1>
+            <p class="text-sm text-slate-600 mt-1">Cliente: <strong>Distribuidora Elqui SpA</strong> · Ubicación: Galpón Industrial, La Serena, Región de Coquimbo</p>
+          </div>
+          <div class="text-right text-xs text-slate-500 font-mono-tech bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <p><strong>NORMATIVA:</strong> ANSI/TIA-568.2-D</p>
+            <p><strong>CANALIZACIÓN:</strong> ANSI/TIA-569</p>
+            <p><strong>ETIQUETADO:</strong> ANSI/TIA-606-C</p>
+            <p><strong>GENERADO POR:</strong> NetCAD v3.0</p>
+          </div>
+        </div>
+
+        <!-- Resumen Ejecutivo y Solución al Desafío -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 border-l-4 border-blue-600 pl-2.5">1. Resumen Ejecutivo del Proyecto</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Se proyecta una infraestructura de telecomunicaciones convergente sobre cableado estructurado Categoría 6 (cubierta LSZH en interiores y cubierta PE resistente a radiación UV en Patio de Carga exterior) bajo topología estrella jerárquica. El sistema soporta <strong>62 puestos de datos fijos</strong>, <strong>6 Access Points Wi-Fi 6 empresariales</strong> y <strong>4 Cámaras IP PoE+</strong>, totalizando <strong>72 enlaces permanentes certificados</strong>.
+            </p>
+          </div>
+          <div class="space-y-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 border-l-4 border-emerald-600 pl-2.5">2. Justificación Técnica del Rack Secundario (R2)</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Dado que la planta mide 64,00 m de largo más 12,00 m de patio exterior (76,00 m lineales), un enlace directo desde el MDF (R1) hacia los andenes exteriores alcanzaría ~98 m al sumar recorridos ortogonales en bandeja a 6 m de altura y holguras reglamentarias, infringiendo el límite de <strong>90,0 m</strong> de la norma TIA-568.2-D. Por ello se incorpora un <strong>Rack Secundario R2 (IDF Bodega 15U)</strong> enlazado mediante troncal de Fibra Óptica Multimodo OM3 al MDF, acotando el enlace UTP más extenso a <strong>64,8 m</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Indicadores Consolidados -->
+        <div id="report-kpis-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <!-- Renderizado dinámicamente -->
+        </div>
+
+        <!-- Checklist de Cumplimiento de Pauta de Evaluación -->
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 border-l-4 border-indigo-600 pl-2.5 mb-3">3. Matriz de Cumplimiento — Pauta de Evaluación Unidad 3</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-start gap-2.5">
+              <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i>
+              <div>
+                <p class="font-bold text-emerald-950">2.1 Interpretación del Plano y Escala</p>
+                <p class="text-emerald-800">Calibración exacta 64,00m galpón + 12,00m patio exterior; simbología normalizada y ubicación justificada.</p>
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-start gap-2.5">
+              <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i>
+              <div>
+                <p class="font-bold text-emerald-950">2.2 Trazado Estrella y Norma ≤ 90 m</p>
+                <p class="text-emerald-800">100% de los 72 enlaces permanentes bajo 90 m gracias a arquitectura R1 (MDF) + R2 (IDF Bodega).</p>
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-start gap-2.5">
+              <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i>
+              <div>
+                <p class="font-bold text-emerald-950">2.3 &amp; 2.4 Cubicación y Presupuesto CLP</p>
+                <p class="text-emerald-800">Cálculo con holguras (3,3m/enlace) + 10% merma, precios reales Chile, mano de obra nocturna e IVA 19%.</p>
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-start gap-2.5">
+              <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i>
+              <div>
+                <p class="font-bold text-emerald-950">2.5, 2.6 &amp; 2.7 Wi-Fi, Gantt y Riesgos</p>
+                <p class="text-emerald-800">6 APs PoE+ (incluye IP67 exterior), Gantt 10 días con restricción horaria y matriz P×I.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resumen de Racks y Presupuesto en Informe -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+          <div class="border border-slate-200 rounded-xl p-4">
+            <h4 class="text-xs font-bold uppercase text-slate-700 mb-2">Resumen Equipamiento Racks (Reserva ≥ 30%)</h4>
+            <div id="report-racks-summary" class="text-xs space-y-2 text-slate-600"></div>
+          </div>
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+            <h4 class="text-xs font-bold uppercase text-slate-700 mb-2">Resumen Inversión Total del Proyecto (CLP)</h4>
+            <div id="report-budget-summary" class="text-xs space-y-1.5"></div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 flex justify-between items-center text-[11px] text-slate-400">
+          <span>Documento generado automáticamente por NetCAD v3.0 — Caso de Estudio Distribuidora Elqui SpA</span>
+          <button onclick="window.print()" class="no-print px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-2">
+            <i class="fa-solid fa-print"></i> Imprimir / Guardar PDF
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE INGENIERÍA, CAD, RACKS, CUBICACIÓN Y PRESUPUESTO            -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES DE ESCALA Y ARQUITECTURA DEL PLANO (76.0m x 30.0m)
+    // =========================================================================
+    const BUILDING_WIDTH = 64.0;   // Galpón principal: 28m oficinas + 36m bodega
+    const PATIO_WIDTH = 12.0;      // Patio de carga exterior
+    const TOTAL_WIDTH = 76.0;      // Ancho total plano
+    const TOTAL_HEIGHT = 30.0;     // Alto total plano
+
+    // Recintos arquitectónicos exactos según plano_caso_estudio.png
+    const ROOMS = [
+      { id: 'OA',  name: 'Oficina Abierta (16 puestos)', x: 0,  y: 0,  w: 16, h: 15, fill: '#ffffff', stroke: '#0f172a', zone: 'office' },
+      { id: 'CON', name: 'Contabilidad',                 x: 16, y: 0,  w: 6,  h: 15, fill: '#ffffff', stroke: '#0f172a', zone: 'office' },
+      { id: 'RH',  name: 'RR.HH.',                       x: 22, y: 0,  w: 6,  h: 15, fill: '#ffffff', stroke: '#0f172a', zone: 'office' },
+      { id: 'PAS', name: 'Pasillo Principal',            x: 0,  y: 15, w: 28, h: 2.5,fill: '#f8fafc', stroke: '#64748b', zone: 'office' },
+      { id: 'INS', name: 'Bodega Insumos',               x: 0,  y: 17.5,w: 5, h: 6.5,fill: '#ffffff', stroke: '#0f172a', zone: 'office' },
+      { id: 'MDF', name: 'Sala Telecom. (MDF)',          x: 0,  y: 24, w: 5,  h: 6,  fill: '#fee2e2', stroke: '#b91c1c', zone: 'telecom' },
+      { id: 'REC', name: 'Recepción',                    x: 5,  y: 17.5,w: 8, h: 12.5,fill: '#ffffff',stroke: '#0f172a', zone: 'office' },
+      { id: 'SR',  name: 'Sala de Reuniones',            x: 13, y: 17.5,w: 8, h: 12.5,fill: '#ffffff',stroke: '#0f172a', zone: 'office' },
+      { id: 'GER', name: 'Gerencia',                     x: 21, y: 17.5,w: 7, h: 12.5,fill: '#ffffff',stroke: '#0f172a', zone: 'office' },
+      { id: 'OB',  name: 'Oficina Bodega',               x: 28, y: 23.5,w: 6, h: 6.5,fill: '#f8fafc', stroke: '#0f172a', zone: 'office_bod' },
+      { id: 'BOD', name: 'Bodega (Altura libre 8 m)',    x: 28, y: 0,  w: 36, h: 30, fill: '#ffffff', stroke: '#0f172a', zone: 'warehouse' },
+      { id: 'PAT', name: 'Patio de Carga (Exterior)',    x: 64, y: 0,  w: 12, h: 30, fill: '#f1f5f9', stroke: '#475569', zone: 'exterior', dashed: true }
+    ];
+
+    // 4 filas de estanterías en Bodega (achuradas en el plano original)
+    const SHELVES = [
+      { x: 37, y: 3.5, w: 2.2, h: 17.5 },
+      { x: 43, y: 3.5, w: 2.2, h: 17.5 },
+      { x: 49, y: 3.5, w: 2.2, h: 17.5 },
+      { x: 55, y: 3.5, w: 2.2, h: 17.5 }
+    ];
+
+    // Bandejas portacables principales (troncales de distribución)
+    const CABLE_TRAYS = [
+      // Troncal oficinas sobre cielo falso (2.70m) a lo largo del pasillo y derivaciones
+      { x1: 2.5, y1: 25.5, x2: 2.5, y2: 16.2, zone: 'office' },
+      { x1: 2.5, y1: 16.2, x2: 26.5, y2: 16.2, zone: 'office' },
+      { x1: 8.0, y1: 16.2, x2: 8.0, y2: 4.0,  zone: 'office' },
+      { x1: 19.0,y1: 16.2, x2: 19.0,y2: 5.0,  zone: 'office' },
+      { x1: 25.0,y1: 16.2, x2: 25.0,y2: 5.0,  zone: 'office' },
+      { x1: 9.0, y1: 16.2, x2: 9.0, y2: 27.0, zone: 'office' },
+      { x1: 17.0,y1: 16.2, x2: 17.0,y2: 27.0, zone: 'office' },
+      { x1: 24.5,y1: 16.2, x2: 24.5,y2: 27.0, zone: 'office' },
+      // Troncal Fibra OM3 MDF -> R2 IDF Bodega
+      { x1: 26.5,y1: 16.2, x2: 33.5,y2: 16.2, zone: 'backbone' },
+      { x1: 33.5,y1: 16.2, x2: 33.5,y2: 23.8, zone: 'backbone' },
+      // Bandeja Bodega (6.00m altura) desde R2 hacia pasillos y andenes
+      { x1: 33.5,y1: 23.8, x2: 33.5,y2: 2.5,  zone: 'warehouse' },
+      { x1: 33.5,y1: 2.5,  x2: 62.5,y2: 2.5,  zone: 'warehouse' },
+      { x1: 62.5,y1: 2.5,  x2: 62.5,y2: 25.0, zone: 'warehouse' }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL DE LA APLICACIÓN (PRE-CARGADO CON CASO RESUELTO)
+    // =========================================================================
+    let state = {
+      nodes: [],
+      racks: {},
+      selectedNodeId: 'OA-07',
+      activeRackId: 'R1',
+      activeTool: 'select',
+      measureStart: null,
+      measureEnd: null,
+      view: { scale: 14, offsetX: 35, offsetY: 35 },
+      isPanning: false,
+      panStart: { x: 0, y: 0 }
+    };
+
+    // Catálogo de equipos para racks
+    const RACK_EQUIPMENT_CATALOG = [
+      { type: 'patch24',   name: 'Patch Panel Cat 6 (24p)',    u: 1, color: '#2563eb', badge: 'PASIVO' },
+      { type: 'org1u',     name: 'Organizador Horizontal 1U',  u: 1, color: '#475569', badge: 'ORDEN' },
+      { type: 'sw24',      name: 'Switch 24p Gigabit L2',      u: 1, color: '#059669', badge: 'ACTIVO' },
+      { type: 'sw24poe',   name: 'Switch 24p PoE+ (802.3at)',  u: 1, color: '#0d9488', badge: 'PoE+' },
+      { type: 'router',    name: 'Router / Firewall UTM',      u: 1, color: '#dc2626', badge: 'WAN' },
+      { type: 'tray',      name: 'Bandeja Fija (Módem ISP)',   u: 1, color: '#64748b', badge: 'ISP' },
+      { type: 'nvr',       name: 'NVR 8 Canales IP (4TB)',     u: 1, color: '#7c3aed', badge: 'CCTV' },
+      { type: 'ups',       name: 'UPS Rackeable Online 2kVA',  u: 2, color: '#d97706', badge: 'ENERGÍA' },
+      { type: 'pdu',       name: 'PDU Regleta 8 Tomas 19"',    u: 1, color: '#334155', badge: 'ENERGÍA' },
+      { type: 'odf',       name: 'Bandeja Fibra Óptica OM3',   u: 1, color: '#0284c7', badge: 'TRUNK' }
+    ];
+
+    // Genera el estado óptimo por defecto cumpliendo 100% los requerimientos del caso
+    function buildOptimalDefaultState() {
+      const nodes = [];
+
+      // Racks R1 (MDF) y R2 (IDF Bodega - Solución desafío > 90m)
+      nodes.push({
+        id: 'R1', label: 'R1 (MDF)', room: 'Sala Telecom. (MDF)', roomCode: 'MDF',
+        type: 'rack', x: 2.2, y: 27.0, rackTarget: 'R1', desc: 'Rack Principal Piso 42U'
+      });
+      nodes.push({
+        id: 'R2', label: 'R2 (IDF)', room: 'Oficina Bodega', roomCode: 'OB',
+        type: 'rack', x: 33.4, y: 24.0, rackTarget: 'R2', desc: 'Rack Secundario Mural 15U (Enlace OM3)'
+      });
+
+      // 1. RECEPCIÓN: 1 salida doble (REC-01A/B) + 1 simple impresora (REC-02A)
+      nodes.push({ id: 'REC-01', label: 'REC-01A/B', room: 'Recepción', roomCode: 'REC', type: 'double', x: 8.5, y: 25.5, rackTarget: 'R1', desc: 'Puesto Recepción (2 bocas)' });
+      nodes.push({ id: 'REC-02', label: 'REC-02A',   room: 'Recepción', roomCode: 'REC', type: 'single', x: 11.5, y: 28.5, rackTarget: 'R1', desc: 'Impresora Multifuncional Recepción' });
+
+      // 2. SALA DE REUNIONES: 1 doble (SR-01A/B), 1 simple pantalla (SR-02A), 1 AP (SR-AP01)
+      nodes.push({ id: 'SR-01',   label: 'SR-01A/B', room: 'Sala de Reuniones', roomCode: 'SR', type: 'double', x: 17.0, y: 24.5, rackTarget: 'R1', desc: 'Mesa Reuniones (2 bocas)' });
+      nodes.push({ id: 'SR-02',   label: 'SR-02A',   room: 'Sala de Reuniones', roomCode: 'SR', type: 'single', x: 17.0, y: 29.3, rackTarget: 'R1', desc: 'Pantalla Presentaciones' });
+      nodes.push({ id: 'SR-AP01', label: 'SR-AP01',  room: 'Sala de Reuniones', roomCode: 'SR', type: 'ap',     x: 17.0, y: 21.0, rackTarget: 'R1', desc: 'Access Point Wi-Fi 6 PoE+ (Cielo 2.70m)' });
+
+      // 3. GERENCIA: 2 salidas dobles (GER-01A/B, GER-02A/B)
+      nodes.push({ id: 'GER-01', label: 'GER-01A/B', room: 'Gerencia', roomCode: 'GER', type: 'double', x: 24.5, y: 23.0, rackTarget: 'R1', desc: 'Escritorio Gerencia Principal' });
+      nodes.push({ id: 'GER-02', label: 'GER-02A/B', room: 'Gerencia', roomCode: 'GER', type: 'double', x: 24.5, y: 28.0, rackTarget: 'R1', desc: 'Mesa Apoyo / Visitas Gerencia' });
+
+      // 4. OFICINA ABIERTA: 16 salidas dobles (OA-01 a OA-16) + 1 simple impresora (OA-17A) + 2 APs
+      const oaCoords = [
+        [2.5, 2.5], [6.0, 2.5], [10.0, 2.5], [13.8, 2.5],
+        [2.5, 5.8], [6.0, 5.8], [10.0, 5.8], [13.8, 5.8],
+        [2.5, 9.2], [6.0, 9.2], [10.0, 9.2], [13.8, 9.2],
+        [2.5, 12.6],[6.0, 12.6],[10.0, 12.6],[13.8, 12.6]
+      ];
+      oaCoords.forEach((pt, idx) => {
+        const num = String(idx + 1).padStart(2, '0');
+        nodes.push({
+          id: `OA-${num}`, label: `OA-${num}A/B`, room: 'Oficina Abierta', roomCode: 'OA',
+          type: 'double', x: pt[0], y: pt[1], rackTarget: 'R1', desc: `Estación Trabajo ${idx + 1} (2 bocas)`
+        });
+      });
+      nodes.push({ id: 'OA-17',   label: 'OA-17A',  room: 'Oficina Abierta', roomCode: 'OA', type: 'single', x: 14.8, y: 14.2, rackTarget: 'R1', desc: 'Impresora Departamental OA' });
+      nodes.push({ id: 'OA-AP01', label: 'OA-AP01', room: 'Oficina Abierta', roomCode: 'OA', type: 'ap',     x: 4.5,  y: 7.5,  rackTarget: 'R1', desc: 'Access Point Wi-Fi 6 Sector Oeste' });
+      nodes.push({ id: 'OA-AP02', label: 'OA-AP02', room: 'Oficina Abierta', roomCode: 'OA', type: 'ap',     x: 11.8, y: 7.5,  rackTarget: 'R1', desc: 'Access Point Wi-Fi 6 Sector Este' });
+
+      // 5. CONTABILIDAD: 4 salidas dobles + 1 simple impresora
+      const conCoords = [[17.5, 3.5], [20.5, 3.5], [17.5, 9.5], [20.5, 9.5]];
+      conCoords.forEach((pt, idx) => {
+        const num = String(idx + 1).padStart(2, '0');
+        nodes.push({
+          id: `CON-${num}`, label: `CON-${num}A/B`, room: 'Contabilidad', roomCode: 'CON',
+          type: 'double', x: pt[0], y: pt[1], rackTarget: 'R1', desc: `Puesto Contabilidad ${idx + 1}`
+        });
+      });
+      nodes.push({ id: 'CON-05', label: 'CON-05A', room: 'Contabilidad', roomCode: 'CON', type: 'single', x: 19.0, y: 13.8, rackTarget: 'R1', desc: 'Impresora Contabilidad' });
+
+      // 6. RR.HH.: 3 salidas dobles
+      const rhCoords = [[25.0, 3.5], [25.0, 8.0], [25.0, 12.5]];
+      rhCoords.forEach((pt, idx) => {
+        const num = String(idx + 1).padStart(2, '0');
+        nodes.push({
+          id: `RH-${num}`, label: `RH-${num}A/B`, room: 'RR.HH.', roomCode: 'RH',
+          type: 'double', x: pt[0], y: pt[1], rackTarget: 'R1', desc: `Puesto RR.HH. ${idx + 1}`
+        });
+      });
+
+      // 7. OFICINA BODEGA: 2 salidas dobles (conectadas a R2 IDF cercano)
+      nodes.push({ id: 'OB-01', label: 'OB-01A/B', room: 'Oficina Bodega', roomCode: 'OB', type: 'double', x: 29.5, y: 27.5, rackTarget: 'R2', desc: 'Puesto Jefe Bodega (2 bocas)' });
+      nodes.push({ id: 'OB-02', label: 'OB-02A/B', room: 'Oficina Bodega', roomCode: 'OB', type: 'double', x: 32.5, y: 27.5, rackTarget: 'R2', desc: 'Puesto Despacho / Recepción Mercadería' });
+
+      // 8. BODEGA (8m altura, bandeja a 6m): 2 APs + 2 Cámaras IP conectadas a R2
+      nodes.push({ id: 'BOD-AP01',  label: 'BOD-AP01',  room: 'Bodega', roomCode: 'BOD', type: 'ap',  x: 41.1, y: 12.0, rackTarget: 'R2', desc: 'AP Bodega Pasillo 1-2 (Montaje 6,0m)' });
+      nodes.push({ id: 'BOD-AP02',  label: 'BOD-AP02',  room: 'Bodega', roomCode: 'BOD', type: 'ap',  x: 53.1, y: 12.0, rackTarget: 'R2', desc: 'AP Bodega Pasillo 3-4 (Montaje 6,0m)' });
+      nodes.push({ id: 'BOD-CAM01', label: 'BOD-CAM01', room: 'Bodega', roomCode: 'BOD', type: 'cam', x: 35.0, y: 2.0,  rackTarget: 'R2', desc: 'Cámara IP Domo Pasillo Norte (6,0m)' });
+      nodes.push({ id: 'BOD-CAM02', label: 'BOD-CAM02', room: 'Bodega', roomCode: 'BOD', type: 'cam', x: 61.5, y: 24.5, rackTarget: 'R2', desc: 'Cámara IP Domo Zona Andenes Interiores' });
+
+      // 9. PATIO DE CARGA EXTERIOR (Cable Cat 6 Exterior PE): 1 AP IP67 + 2 Cámaras IP conectadas a R2
+      nodes.push({ id: 'PAT-AP01',  label: 'PAT-AP01',  room: 'Patio de Carga', roomCode: 'PAT', type: 'ap',  x: 68.5, y: 15.0, rackTarget: 'R2', exterior: true, desc: 'AP Exterior IP67 Cobertura Patio Carga' });
+      nodes.push({ id: 'PAT-CAM01', label: 'PAT-CAM01', room: 'Patio de Carga', roomCode: 'PAT', type: 'cam', x: 64.6, y: 8.5,  rackTarget: 'R2', exterior: true, desc: 'Cámara IP Bullet Exterior Andén 2' });
+      nodes.push({ id: 'PAT-CAM02', label: 'PAT-CAM02', room: 'Patio de Carga', roomCode: 'PAT', type: 'cam', x: 64.6, y: 21.5, rackTarget: 'R2', exterior: true, desc: 'Cámara IP Bullet Exterior Andén 1' });
+
+      // Configuración de Racks R1 (42U Piso) y R2 (15U Mural)
+      // R1 atiende 61 enlaces de oficinas -> requiere 3 Patch Panels 24p (72p -> 15.3% reserva en PP; con 4 PP 24p = 96p -> 36.5% reserva!)
+      // Ajustamos a 4 Patch Panels de 24p en R1 (96 puertos para 61 enlaces = 36.5% reserva > 30% obligatorio)
+      // y 3 Switches 24p Gigabit (72p para 58 datos = 19.4% -> con 4 Switches 24p = 96p -> 39.5% reserva > 30%!)
+      const racks = {
+        R1: {
+          id: 'R1',
+          name: 'Rack Principal R1 — MDF Sala Telecomunicaciones',
+          type: 'Gabinete de Piso 19" (800×1000mm)',
+          totalU: 42,
+          items: [
+            { uid: 'r1-1',  uStart: 42, uSize: 1, type: 'pdu',     name: 'PDU Regleta 8 Tomas 19"',    color: '#334155', badge: 'ENERGÍA' },
+            { uid: 'r1-2',  uStart: 40, uSize: 1, type: 'tray',    name: 'Bandeja Fija (Módem ISP)',   color: '#64748b', badge: 'ISP' },
+            { uid: 'r1-3',  uStart: 39, uSize: 1, type: 'router',  name: 'Router / Firewall UTM',      color: '#dc2626', badge: 'WAN' },
+            { uid: 'r1-4',  uStart: 38, uSize: 1, type: 'odf',     name: 'Bandeja Fibra Óptica OM3 (Troncal R2)', color: '#0284c7', badge: 'TRUNK' },
+            { uid: 'r1-5',  uStart: 36, uSize: 1, type: 'patch24', name: 'Patch Panel R1-PP1 (24p Cat 6)', color: '#2563eb', badge: 'PASIVO' },
+            { uid: 'r1-6',  uStart: 35, uSize: 1, type: 'org1u',   name: 'Organizador Horizontal 1U',  color: '#475569', badge: 'ORDEN' },
+            { uid: 'r1-7',  uStart: 34, uSize: 1, type: 'sw24',    name: 'Switch R1-SW1 (24p Gigabit)',color: '#059669', badge: 'ACTIVO' },
+            { uid: 'r1-8',  uStart: 33, uSize: 1, type: 'org1u',   name: 'Organizador Horizontal 1U',  color: '#475569', badge: 'ORDEN' },
+            { uid: 'r1-9',  uStart: 32, uSize: 1, type: 'patch24', name: 'Patch Panel R1-PP2 (24p Cat 6)', color: '#2563eb', badge: 'PASIVO' },
+            { uid: 'r1-10', uStart: 31, uSize: 1, type: 'org1u',   name: 'Organizador Horizontal 1U',  color: '#475569', badge: 'ORDEN' },
+            { uid: 'r1-11', uStart: 30, uSize: 1, type: 'sw24',    name: 'Switch R1-SW2 (24p Gigabit)',color: '#059669', badge: 'ACTIVO' },
+            { uid: 'r1-12', uStart: 29, uSize: 1, type: 'org1u',   name: 'Organizador Horizontal 1U',  color: '#475569', badge: 'ORDEN' },
+            { uid: 'r1-13', uStart: 28, uSize: 1, type: 'patch24', name: 'Patch Panel R1-PP3 (24p Cat 6)', color: '#2563eb', badge: 'PASIVO' },
+            { uid: 'r1-14', uStart: 27, uSize: 1, type: 'org1u',   name: 'Organizador Horizontal 1U',  color: '#475569', badge: 'ORDEN' },
+            { uid: 'r1-15', uStart: 26, uSize: 1, type: 'sw24',    name: 'Switch R1-SW3 (24p Gigabit)',color: '#059669', badge: 'ACTIVO' },
+            { uid: 'r1-16', uStart: 25, uSize: 1, type: 'org1u',   name: 'Organizador Horizontal 1U',  color: '#475569', badge: 'ORDEN' },
+            { uid: 'r1-17', uStart: 24, uSize: 1, type: 'patch24', name: 'Patch Panel R1-PP4 (24p Cat 6)', color: '#2563eb', badge: 'PASIVO' },
+            { uid: 'r1-18', uStart: 23, uSize: 1, type: 'org1u',   name: 'Organizador Horizontal 1U',  color: '#475569', badge: 'ORDEN' },
+            { uid: 'r1-19', uStart: 22, uSize: 1, type: 'sw24poe', name: 'Switch R1-SW4 (24p PoE+ APs)',color: '#0d9488', badge: 'PoE+' },
+            { uid: 'r1-20', uStart: 20, uSize: 1, type: 'nvr',     name: 'NVR 8 Canales IP (4TB SATA)',color: '#7c3aed', badge: 'CCTV' },
+            { uid: 'r1-21', uStart: 1,  uSize: 2, type: 'ups',     name: 'UPS Rackeable Online 2kVA (2U)', color: '#d97706', badge: 'ENERGÍA' }
+          ]
+        },
+        R2: {
+          id: 'R2',
+          name: 'Rack Secundario R2 — IDF Oficina Bodega',
+          type: 'Gabinete Mural 19" (600×600mm)',
+          totalU: 15,
+          items: [
+            { uid: 'r2-1', uStart: 15, uSize: 1, type: 'pdu',     name: 'PDU Regleta 8 Tomas 19"',    color: '#334155', badge: 'ENERGÍA' },
+            { uid: 'r2-2', uStart: 14, uSize: 1, type: 'odf',     name: 'Bandeja Fibra Óptica OM3 (Enlace MDF)', color: '#0284c7', badge: 'TRUNK' },
+            { uid: 'r2-3', uStart: 12, uSize: 1, type: 'patch24', name: 'Patch Panel R2-PP1 (24p Cat 6)', color: '#2563eb', badge: 'PASIVO' },
+            { uid: 'r2-4', uStart: 11, uSize: 1, type: 'org1u',   name: 'Organizador Horizontal 1U',  color: '#475569', badge: 'ORDEN' },
+            { uid: 'r2-5', uStart: 10, uSize: 1, type: 'sw24poe', name: 'Switch R2-SW1 (24p PoE+ Industrial)', color: '#0d9488', badge: 'PoE+' },
+            { uid: 'r2-6', uStart: 1,  uSize: 2, type: 'ups',     name: 'UPS Rackeable Online 1.5kVA (2U)', color: '#d97706', badge: 'ENERGÍA' }
+          ]
+        }
+      };
+
+      return { nodes, racks };
+    }
+
+    // =========================================================================
+    // 3. CÁLCULO DE RUTAS EN ESTRELLA, METRAJES Y REGISTRO DE ENLACES
+    // =========================================================================
+    function computeNodeRoute(node) {
+      const rack = state.nodes.find(n => n.id === node.rackTarget) || state.nodes.find(n => n.id === 'R1');
+      if (!rack || node.type === 'rack') return null;
+
+      // Trazado ortogonal siguiendo bandejas portacables reales
+      let waypoints = [];
+      let verticalMeters = 0;
+
+      if (rack.id === 'R1') {
+        // Baja desde R1 (0.4m) sube a cielo falso (2.70m -> 2.30m) y baja a salida (0.40m -> 2.30m) = 4.60m vertical
+        verticalMeters = node.type === 'ap' ? 2.30 : 4.60;
+        const trunkY = 16.2;
+        waypoints = [
+          { x: rack.x, y: rack.y },
+          { x: rack.x, y: trunkY },
+          { x: node.x, y: trunkY },
+          { x: node.x, y: node.y }
+        ];
+      } else {
+        // Rack R2 (en x=33.4, y=24.0)
+        if (node.roomCode === 'OB') {
+          // Oficina bodega (cielo 2.70m)
+          verticalMeters = 4.60;
+          waypoints = [
+            { x: rack.x, y: rack.y },
+            { x: node.x, y: rack.y },
+            { x: node.x, y: node.y }
+          ];
+        } else {
+          // Bodega o Patio de Carga: sube a bandeja 6.0m desde R2 (2.2m -> 6.0m = 3.8m) y va por bandeja perimetral a 6.0m
+          verticalMeters = node.type === 'ap' ? 3.80 : 4.80;
+          if (node.y < 14) {
+            waypoints = [
+              { x: rack.x, y: rack.y },
+              { x: 33.5, y: 2.5 },
+              { x: node.x, y: 2.5 },
+              { x: node.x, y: node.y }
+            ];
+          } else {
+            waypoints = [
+              { x: rack.x, y: rack.y },
+              { x: 33.5, y: 2.5 },
+              { x: 62.5, y: 2.5 },
+              { x: 62.5, y: node.y },
+              { x: node.x, y: node.y }
+            ];
+          }
+        }
+      }
+
+      // Calcular distancia horizontal acumulada en metros
+      let horizontalMeters = 0;
+      for (let i = 0; i < waypoints.length - 1; i++) {
+        const dx = Math.abs(waypoints[i + 1].x - waypoints[i].x);
+        const dy = Math.abs(waypoints[i + 1].y - waypoints[i].y);
+        horizontalMeters += (dx + dy);
+      }
+
+      // Holgura normativa: 3.0m reserva en rack + 0.30m en salida = 3.30m
+      const slackMeters = 3.30;
+      const totalPermanent = +(horizontalMeters + verticalMeters + slackMeters).toFixed(1);
+      const compliant = totalPermanent <= 90.0;
+
+      return {
+        waypoints,
+        horizontalMeters: +horizontalMeters.toFixed(1),
+        verticalMeters: +verticalMeters.toFixed(1),
+        slackMeters,
+        totalPermanent,
+        compliant
+      };
+    }
+
+    // Genera los 72 enlaces individuales (boca A, boca B, APs, Cámaras) con asignación TIA-606
+    function generateAllLinks() {
+      const links = [];
+      let r1DataIdx = 1;
+      let r1PoeIdx = 1;
+      let r2Idx = 1;
+
+      state.nodes.forEach(node => {
+        if (node.type === 'rack') return;
+        const route = computeNodeRoute(node);
+        const ports = node.type === 'double' ? ['A', 'B'] : [''];
+
+        ports.forEach(suffix => {
+          const fullId = node.type === 'double' || node.type === 'single'
+            ? `${node.id}${suffix || 'A'}`
+            : node.id;
+
+          let ppLabel = '';
+          let swLabel = '';
+
+          if (node.rackTarget === 'R1') {
+            if (node.type === 'ap' || node.type === 'cam') {
+              const p = String(r1PoeIdx).padStart(2, '0');
+              ppLabel = `R1-PP4-${p}`;
+              swLabel = `R1-SW4-${p}`;
+              r1PoeIdx++;
+            } else {
+              const ppNum = Math.ceil(r1DataIdx / 24);
+              const portNum = String(((r1DataIdx - 1) % 24) + 1).padStart(2, '0');
+              ppLabel = `R1-PP${ppNum}-${portNum}`;
+              swLabel = `R1-SW${ppNum}-${portNum}`;
+              r1DataIdx++;
+            }
+          } else {
+            const portNum = String(r2Idx).padStart(2, '0');
+            ppLabel = `R2-PP1-${portNum}`;
+            swLabel = `R2-SW1-${portNum}`;
+            r2Idx++;
+          }
+
+          const typeLabel =
+            node.type === 'double' ? 'Datos (Salida Doble)' :
+            node.type === 'single' ? 'Datos / Impresora (Simple)' :
+            node.type === 'ap'     ? 'Access Point Wi-Fi 6 (PoE+)' :
+                                     'Cámara IP (PoE+)';
+
+          links.push({
+            id: fullId,
+            nodeId: node.id,
+            room: node.room,
+            typeLabel,
+            cableType: node.exterior ? 'U/UTP Cat 6 Exterior (PE UV)' : 'U/UTP Cat 6 LSZH',
+            horizontal: route.horizontalMeters,
+            vertical: route.verticalMeters,
+            slack: route.slackMeters,
+            total: route.totalPermanent,
+            compliant: route.compliant,
+            rack: node.rackTarget,
+            pp: ppLabel,
+            sw: swLabel
+          });
+        });
+      });
+
+      return links;
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO DEL PLANO CAD EN HTML5 CANVAS
+    // =========================================================================
+    const canvas = document.getElementById('cad-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      if (!wrapper) return;
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderCanvas();
+    }
+
+    function resetView() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      const rect = wrapper.getBoundingClientRect();
+      const padX = 50;
+      const padY = 55;
+      const scaleX = (rect.width - padX * 2) / TOTAL_WIDTH;
+      const scaleY = (rect.height - padY * 2) / TOTAL_HEIGHT;
+      state.view.scale = Math.max(6, Math.min(scaleX, scaleY));
+      state.view.offsetX = (rect.width - TOTAL_WIDTH * state.view.scale) / 2;
+      state.view.offsetY = (rect.height - TOTAL_HEIGHT * state.view.scale) / 2 + 8;
+      renderCanvas();
+    }
+
+    function zoomCanvas(factor) {
+      const wrapper = document.getElementById('canvas-wrapper');
+      const rect = wrapper.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const worldX = (cx - state.view.offsetX) / state.view.scale;
+      const worldY = (cy - state.view.offsetY) / state.view.scale;
+      state.view.scale = Math.min(45, Math.max(5, state.view.scale * factor));
+      state.view.offsetX = cx - worldX * state.view.scale;
+      state.view.offsetY = cy - worldY * state.view.scale;
+      renderCanvas();
+    }
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: state.view.offsetX + wx * state.view.scale,
+        y: state.view.offsetY + wy * state.view.scale
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - state.view.offsetX) / state.view.scale,
+        y: (sy - state.view.offsetY) / state.view.scale
+      };
+    }
+
+    function renderCanvas() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      if (!wrapper) return;
+      const rect = wrapper.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const s = state.view.scale;
+      const showGrid   = document.getElementById('layer-grid')?.checked;
+      const showTrays  = document.getElementById('layer-trays')?.checked;
+      const showRoutes = document.getElementById('layer-routes')?.checked;
+      const showWifi   = document.getElementById('layer-wifi')?.checked;
+      const showLabels = document.getElementById('layer-labels')?.checked;
+
+      // 1. Grilla métrica cada 2 metros
+      if (showGrid) {
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx <= TOTAL_WIDTH; gx += 2) {
+          const p1 = worldToScreen(gx, 0);
+          const p2 = worldToScreen(gx, TOTAL_HEIGHT);
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        }
+        for (let gy = 0; gy <= TOTAL_HEIGHT; gy += 2) {
+          const p1 = worldToScreen(0, gy);
+          const p2 = worldToScreen(TOTAL_WIDTH, gy);
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        }
+      }
+
+      // 2. Recintos Arquitectónicos
+      ROOMS.forEach(r => {
+        const tl = worldToScreen(r.x, r.y);
+        ctx.save();
+        ctx.fillStyle = r.fill;
+        ctx.fillRect(tl.x, tl.y, r.w * s, r.h * s);
+        ctx.strokeStyle = r.stroke;
+        ctx.lineWidth = r.id === 'BOD' || r.id === 'MDF' ? 2.2 : 1.5;
+        if (r.dashed) ctx.setLineDash([6, 4]);
+        ctx.strokeRect(tl.x, tl.y, r.w * s, r.h * s);
+        ctx.restore();
+
+        // Nombre del recinto
+        if (s >= 7) {
+          const center = worldToScreen(r.x + r.w / 2, r.y + r.h / 2);
+          ctx.fillStyle = r.id === 'MDF' ? '#991b1b' : '#64748b';
+          ctx.font = `700 ${Math.max(8, Math.min(12, s * 0.72))}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(r.name.toUpperCase(), center.x, center.y);
+        }
+      });
+
+      // 3. Estanterías de Bodega (4 filas)
+      SHELVES.forEach(sh => {
+        const tl = worldToScreen(sh.x, sh.y);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.fillRect(tl.x, tl.y, sh.w * s, sh.h * s);
+        ctx.strokeRect(tl.x, tl.y, sh.w * s, sh.h * s);
+      });
+
+      // Etiquetas de Andenes en muro derecho de Bodega
+      const anden2 = worldToScreen(64.3, 9.0);
+      const anden1 = worldToScreen(64.3, 21.0);
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 10px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Andén 2', anden2.x, anden2.y);
+      ctx.fillText('Andén 1', anden1.x, anden1.y);
+
+      // 4. Cotas Arquitectónicas Oficiales (64,00m, 12,00m, 30,00m)
+      drawDimensionLine(0, -1.6, 64, -1.6, '64,00 m (Galpón Principal)');
+      drawDimensionLine(64, -1.6, 76, -1.6, '12,00 m (Patio)');
+      drawDimensionLine(-1.6, 0, -1.6, 30, '30,00 m', true);
+
+      // 5. Cobertura Wi-Fi (Radio estimado 12m oficinas / 16m bodega)
+      if (showWifi) {
+        state.nodes.filter(n => n.type === 'ap').forEach(ap => {
+          const p = worldToScreen(ap.x, ap.y);
+          const radius = (ap.roomCode === 'BOD' || ap.roomCode === 'PAT' ? 14.5 : 9.5) * s;
+          const grad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, radius);
+          grad.addColorStop(0, 'rgba(16, 185, 129, 0.24)');
+          grad.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // 6. Bandejas Portacables
+      if (showTrays) {
+        CABLE_TRAYS.forEach(tr => {
+          const p1 = worldToScreen(tr.x1, tr.y1);
+          const p2 = worldToScreen(tr.x2, tr.y2);
+          ctx.save();
+          ctx.strokeStyle = tr.zone === 'backbone' ? '#0284c7' : '#f59e0b';
+          ctx.lineWidth = tr.zone === 'backbone' ? 3.5 : 4;
+          ctx.globalAlpha = 0.45;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      // 7. Rutas de Cableado UTP en Estrella
+      if (showRoutes) {
+        state.nodes.forEach(node => {
+          if (node.type === 'rack') return;
+          const route = computeNodeRoute(node);
+          if (!route) return;
+          const isSelected = node.id === state.selectedNodeId;
+          ctx.save();
+          ctx.strokeStyle = isSelected
+            ? '#ef4444'
+            : (node.exterior ? '#7c3aed' : (node.rackTarget === 'R2' ? '#0d9488' : '#3b82f6'));
+          ctx.lineWidth = isSelected ? 2.8 : 1.0;
+          ctx.globalAlpha = isSelected ? 1.0 : 0.45;
+          if (node.exterior) ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          route.waypoints.forEach((wp, i) => {
+            const sp = worldToScreen(wp.x, wp.y);
+            if (i === 0) ctx.moveTo(sp.x, sp.y);
+            else ctx.lineTo(sp.x, sp.y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      // 8. Nodos (Racks, Salidas, APs, Cámaras)
+      state.nodes.forEach(node => {
+        const p = worldToScreen(node.x, node.y);
+        const isSelected = node.id === state.selectedNodeId;
+
+        if (isSelected) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+          ctx.fill();
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        if (node.type === 'rack') {
+          ctx.fillStyle = '#e11d48';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(p.x - 7, p.y - 7, 14, 14);
+          ctx.strokeRect(p.x - 7, p.y - 7, 14, 14);
+        } else if (node.type === 'double') {
+          ctx.fillStyle = '#2563eb';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(p.x - 4.5, p.y - 4.5, 9, 9);
+          ctx.strokeRect(p.x - 4.5, p.y - 4.5, 9, 9);
+        } else if (node.type === 'single') {
+          ctx.fillStyle = '#0ea5e9';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (node.type === 'ap') {
+          ctx.fillStyle = '#059669';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (node.type === 'cam') {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = '#7c3aed';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(-4.5, -4.5, 9, 9);
+          ctx.strokeRect(-4.5, -4.5, 9, 9);
+          ctx.restore();
+        }
+
+        // Etiquetas TIA-606
+        if (showLabels && (s >= 11 || node.type === 'rack' || node.type === 'ap' || node.type === 'cam' || isSelected)) {
+          ctx.font = `600 ${isSelected ? 10 : 8.5}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = isSelected ? '#b91c1c' : '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.fillText(node.label, p.x, p.y - 8);
+        }
+      });
+
+      // 9. Herramienta de Medición Activa
+      if (state.measureStart && state.measureEnd) {
+        const p1 = worldToScreen(state.measureStart.x, state.measureStart.y);
+        const p2 = worldToScreen(state.measureEnd.x, state.measureEnd.y);
+        const dist = Math.hypot(state.measureEnd.x - state.measureStart.x, state.measureEnd.y - state.measureStart.y).toFixed(2);
+        ctx.save();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#d97706';
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        ctx.fillRect(midX - 28, midY - 10, 56, 18);
+        ctx.strokeRect(midX - 28, midY - 10, 56, 18);
+        ctx.fillStyle = '#92400e';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${dist} m`, midX, midY + 2);
+        ctx.restore();
+      }
+    }
+
+    function drawDimensionLine(x1, y1, x2, y2, text, vertical = false) {
+      const p1 = worldToScreen(x1, y1);
+      const p2 = worldToScreen(x2, y2);
+      ctx.save();
+      ctx.strokeStyle = '#475569';
+      ctx.fillStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      if (vertical) {
+        ctx.translate((p1.x + p2.x) / 2 - 8, (p1.y + p2.y) / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(text, 0, 0);
+      } else {
+        ctx.fillText(text, (p1.x + p2.x) / 2, p1.y - 5);
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. INTERACCIÓN CON EL CANVAS (CLIC, PAN, ZOOM, AGREGAR NODOS)
+    // =========================================================================
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const world = screenToWorld(sx, sy);
+
+      if (state.activeTool === 'measure') {
+        state.measureStart = world;
+        state.measureEnd = world;
+        renderCanvas();
+        return;
+      }
+
+      if (state.activeTool.startsWith('add-')) {
+        handleAddNodeAt(world.x, world.y);
+        return;
+      }
+
+      // Buscar nodo cercano al clic
+      const clicked = state.nodes.find(n => {
+        const sp = worldToScreen(n.x, n.y);
+        return Math.hypot(sp.x - sx, sp.y - sy) <= 12;
+      });
+
+      if (clicked) {
+        state.selectedNodeId = clicked.id;
+        updateInspector();
+        renderCanvas();
+      } else {
+        state.isPanning = true;
+        state.panStart = { x: sx - state.view.offsetX, y: sy - state.view.offsetY };
+        canvas.classList.add('cad-cursor-grabbing');
+      }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const world = screenToWorld(sx, sy);
+
+      document.getElementById('mouse-coords').textContent =
+        `X: ${world.x.toFixed(1)}m · Y: ${world.y.toFixed(1)}m`;
+
+      if (state.activeTool === 'measure' && state.measureStart && e.buttons === 1) {
+        state.measureEnd = world;
+        renderCanvas();
+        return;
+      }
+
+      if (state.isPanning) {
+        state.view.offsetX = sx - state.panStart.x;
+        state.view.offsetY = sy - state.panStart.y;
+        renderCanvas();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      state.isPanning = false;
+      canvas.classList.remove('cad-cursor-grabbing');
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomCanvas(e.deltaY < 0 ? 1.1 : 0.9);
+    }, { passive: false });
+
+    function setCadTool(tool) {
+      state.activeTool = tool;
+      state.measureStart = null;
+      state.measureEnd = null;
+      document.querySelectorAll('.cad-tool-btn').forEach(btn => {
+        const active = btn.dataset.tool === tool;
+        btn.className = active
+          ? 'cad-tool-btn active bg-blue-600 text-white p-2.5 rounded-lg text-xs font-semibold flex flex-col items-center gap-1.5 border border-blue-600 transition'
+          : 'cad-tool-btn bg-slate-50 hover:bg-slate-100 text-slate-700 p-2.5 rounded-lg text-xs font-medium flex flex-col items-center gap-1.5 border border-slate-200 transition';
+      });
+      const hints = {
+        'select': 'Haz clic sobre cualquier nodo en el plano para inspeccionar su ruta estrella y metraje normativo.',
+        'measure': 'Haz clic y arrastra entre dos puntos del plano para medir distancia directa en metros.',
+        'add-double': 'Haz clic dentro de un recinto del plano para agregar una nueva Salida Doble Cat 6.',
+        'add-single': 'Haz clic dentro de un recinto del plano para agregar una nueva Salida Simple Cat 6.',
+        'add-ap': 'Haz clic en el plano para ubicar un nuevo Access Point Wi-Fi 6 PoE+.',
+        'add-cam': 'Haz clic en el plano para ubicar una nueva Cámara IP PoE+.'
+      };
+      document.getElementById('tool-hint').innerHTML = `<i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> ${hints[tool]}`;
+      renderCanvas();
+    }
+
+    function handleAddNodeAt(wx, wy) {
+      if (wx < 0 || wx > TOTAL_WIDTH || wy < 0 || wy > TOTAL_HEIGHT) {
+        showToast('Ubica el elemento dentro de los límites del plano (76m × 30m).', 'warning');
+        return;
+      }
+      // Determinar recinto
+      const room = ROOMS.find(r => r.id !== 'BOD' && r.id !== 'PAT' && wx >= r.x && wx <= r.x + r.w && wy >= r.y && wy <= r.y + r.h)
+        || (wx >= 28 && wx <= 64 ? ROOMS.find(r => r.id === 'BOD') : ROOMS.find(r => r.id === 'PAT'));
+
+      const countInRoom = state.nodes.filter(n => n.roomCode === room.id).length + 1;
+      const num = String(countInRoom).padStart(2, '0');
+      const rackTarget = wx >= 28 ? 'R2' : 'R1';
+      const exterior = room.id === 'PAT';
+
+      let type = 'double', id = `${room.id}-${num}`, label = `${id}A/B`;
+      if (state.activeTool === 'add-single') { type = 'single'; label = `${id}A`; }
+      if (state.activeTool === 'add-ap')     { type = 'ap'; id = `${room.id}-AP${num}`; label = id; }
+      if (state.activeTool === 'add-cam')    { type = 'cam'; id = `${room.id}-CAM${num}`; label = id; }
+
+      state.nodes.push({
+        id, label, room: room.name, roomCode: room.id, type,
+        x: +wx.toFixed(1), y: +wy.toFixed(1), rackTarget, exterior,
+        desc: `Punto adicional en ${room.name}`
+      });
+      state.selectedNodeId = id;
+      setCadTool('select');
+      refreshAllModules();
+      showToast(`Nodo ${label} agregado en ${room.name} (Enlazado a ${rackTarget}).`, 'success');
+    }
+
+    function deleteSelectedNode(id) {
+      if (id === 'R1' || id === 'R2') {
+        showToast('Los Racks principales R1 y R2 son estructurales y no pueden eliminarse.', 'warning');
+        return;
+      }
+      state.nodes = state.nodes.filter(n => n.id !== id);
+      state.selectedNodeId = 'R1';
+      refreshAllModules();
+      showToast(`Nodo ${id} eliminado y cubicación actualizada.`, 'info');
+    }
+
+    // =========================================================================
+    // 6. ACTUALIZACIÓN DE INSPECTOR DE NODO Y KPIs
+    // =========================================================================
+    function updateInspector() {
+      const container = document.getElementById('node-inspector');
+      const node = state.nodes.find(n => n.id === state.selectedNodeId) || state.nodes[0];
+      if (!node) return;
+
+      if (node.type === 'rack') {
+        const rackData = state.racks[node.id];
+        const connected = state.nodes.filter(n => n.type !== 'rack' && n.rackTarget === node.id).length;
+        container.innerHTML = `
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-tech font-bold text-rose-800 text-sm">${node.label}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">GABINETE</span>
+            </div>
+            <p class="text-xs text-rose-900 font-medium mt-1">${rackData.name}</p>
+            <p class="text-[11px] text-rose-700 mt-1">Coordenadas: X=${node.x}m, Y=${node.y}m · ${rackData.totalU}U</p>
+            <p class="text-[11px] text-rose-800 mt-2 font-semibold">Nodos atendidos en estrella: ${connected}</p>
+          </div>
+          <button onclick="selectRack('${node.id}'); switchTab('racks');" class="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            <i class="fa-solid fa-server mr-1"></i> Abrir Vista de Elevación ${node.id}
+          </button>
+        `;
+        return;
+      }
+
+      const route = computeNodeRoute(node);
+      container.innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-tech font-bold text-blue-700 text-sm">${node.label}</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${route.compliant ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${route.compliant ? 'CUMPLE ≤ 90m' : 'EXCEDE 90m'}
+            </span>
+          </div>
+          <p class="text-xs font-semibold text-slate-800">${node.room}</p>
+          <p class="text-[11px] text-slate-500">${node.desc}</p>
+          <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-200 text-[11px]">
+            <div class="bg-white p-1.5 rounded border border-slate-200">
+              <span class="text-slate-400 block">Rack Destino</span>
+              <strong class="font-mono-tech text-slate-800">${node.rackTarget} (${node.rackTarget === 'R1' ? 'MDF' : 'IDF'})</strong>
+            </div>
+            <div class="bg-white p-1.5 rounded border border-slate-200">
+              <span class="text-slate-400 block">Tramo Plano</span>
+              <strong class="font-mono-tech text-slate-800">${route.horizontalMeters} m</strong>
+            </div>
+            <div class="bg-white p-1.5 rounded border border-slate-200">
+              <span class="text-slate-400 block">Subida/Bajada</span>
+              <strong class="font-mono-tech text-slate-800">${route.verticalMeters} m</strong>
+            </div>
+            <div class="bg-white p-1.5 rounded border border-slate-200">
+              <span class="text-slate-400 block">Holguras TIA</span>
+              <strong class="font-mono-tech text-slate-800">+${route.slackMeters.toFixed(1)} m</strong>
+            </div>
+          </div>
+          <div class="p-2 rounded-lg ${route.compliant ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'} flex justify-between items-center">
+            <span class="text-[11px] font-medium">Enlace Permanente Total:</span>
+            <span class="font-mono-tech font-bold text-sm">${route.totalPermanent} m</span>
+          </div>
+        </div>
+        <button onclick="deleteSelectedNode('${node.id}')" class="w-full py-1.5 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
+          <i class="fa-solid fa-trash-can mr-1"></i> Eliminar este Punto
+        </button>
+      `;
+    }
+
+    function updateRoomSummary() {
+      const list = document.getElementById('room-summary-list');
+      const targetRooms = ['Recepción', 'Sala de Reuniones', 'Gerencia', 'Oficina Abierta', 'Contabilidad', 'RR.HH.', 'Oficina Bodega', 'Bodega', 'Patio de Carga'];
+      list.innerHTML = targetRooms.map(rName => {
+        const rNodes = state.nodes.filter(n => n.room === rName);
+        const doubles = rNodes.filter(n => n.type === 'double').length;
+        const singles = rNodes.filter(n => n.type === 'single').length;
+        const aps     = rNodes.filter(n => n.type === 'ap').length;
+        const cams    = rNodes.filter(n => n.type === 'cam').length;
+        return `
+          <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/80">
+            <span class="font-semibold text-slate-700 truncate pr-2">${rName}</span>
+            <div class="flex items-center gap-1 font-mono-tech text-[10px] shrink-0">
+              ${doubles ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">${doubles}D</span>` : ''}
+              ${singles ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">${singles}S</span>` : ''}
+              ${aps     ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${aps}AP</span>` : ''}
+              ${cams    ? `<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800">${cams}CAM</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. MÓDULO 2: DISEÑO DE RACKS (ELEVACIÓN U1 A Un)
+    // =========================================================================
+    function selectRack(rackId) {
+      state.activeRackId = rackId;
+      document.getElementById('btn-select-r1').className = rackId === 'R1'
+        ? 'px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition'
+        : 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('btn-select-r2').className = rackId === 'R2'
+        ? 'px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition'
+        : 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      renderRacksModule();
+    }
+
+    function renderRacksModule() {
+      const rack = state.racks[state.activeRackId];
+      if (!rack) return;
+
+      const links = generateAllLinks().filter(l => l.rack === rack.id);
+      const usedU = rack.items.reduce((acc, it) => acc + it.uSize, 0);
+      const freeU = rack.totalU - usedU;
+      const freeUPercent = +((freeU / rack.totalU) * 100).toFixed(1);
+
+      const ppCount = rack.items.filter(it => it.type === 'patch24').length;
+      const totalPpPorts = ppCount * 24;
+      const freePpPercent = totalPpPorts > 0 ? +(((totalPpPorts - links.length) / totalPpPorts) * 100).toFixed(1) : 0;
+
+      const swCount = rack.items.filter(it => it.type === 'sw24' || it.type === 'sw24poe').length;
+      const totalSwPorts = swCount * 24;
+      const freeSwPercent = totalSwPorts > 0 ? +(((totalSwPorts - links.length) / totalSwPorts) * 100).toFixed(1) : 0;
+
+      document.getElementById('rack-visual-title').textContent = `ELEVACIÓN FRONTAL: ${rack.name.toUpperCase()} — ${rack.totalU}U`;
+
+      // KPIs del Rack
+      document.getElementById('rack-kpis').innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] text-slate-500 font-semibold">Capacidad Total</p>
+          <p class="text-base font-bold font-mono-tech text-slate-900">${rack.totalU} U</p>
+          <p class="text-[11px] text-slate-500">${rack.type}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] text-slate-500 font-semibold">Ocupación / Libres</p>
+          <p class="text-base font-bold font-mono-tech text-blue-700">${usedU}U / ${freeU}U</p>
+          <p class="text-[11px] text-slate-500">${links.length} enlaces conectados</p>
+        </div>
+        <div class="p-3 rounded-xl ${freeUPercent >= 30 ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} border">
+          <p class="text-[11px] font-semibold ${freeUPercent >= 30 ? 'text-emerald-700' : 'text-rose-700'}">Reserva Espacio (U)</p>
+          <p class="text-base font-bold font-mono-tech ${freeUPercent >= 30 ? 'text-emerald-700' : 'text-rose-700'}">${freeUPercent}% Libre</p>
+          <p class="text-[11px] ${freeUPercent >= 30 ? 'text-emerald-600' : 'text-rose-600'}">Mínimo norma: ≥ 30%</p>
+        </div>
+        <div class="p-3 rounded-xl ${freePpPercent >= 30 ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} border">
+          <p class="text-[11px] font-semibold text-slate-700">Reserva Patch Panels</p>
+          <p class="text-base font-bold font-mono-tech text-slate-900">${freePpPercent}% (${totalPpPorts - links.length}/${totalPpPorts}p)</p>
+          <p class="text-[11px] text-slate-500">${ppCount} Patch Panels 24p</p>
+        </div>
+        <div class="p-3 rounded-xl ${freeSwPercent >= 30 ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} border">
+          <p class="text-[11px] font-semibold text-slate-700">Reserva Switches</p>
+          <p class="text-base font-bold font-mono-tech text-slate-900">${freeSwPercent}% (${totalSwPorts - links.length}/${totalSwPorts}p)</p>
+          <p class="text-[11px] text-slate-500">${swCount} Switches 24p</p>
+        </div>
+      `;
+
+      // Mapa de ocupación por unidad U (de top = totalU hacia 1)
+      const uMap = {};
+      rack.items.forEach(item => {
+        for (let offset = 0; offset < item.uSize; offset++) {
+          uMap[item.uStart - offset] = { item, isTop: offset === 0 };
+        }
+      });
+
+      const container = document.getElementById('rack-elevation-container');
+      let html = '';
+      for (let u = rack.totalU; u >= 1; u--) {
+        const slot = uMap[u];
+        const uLabel = `U${String(u).padStart(2, '0')}`;
+        if (!slot) {
+          html += `
+            <div class="flex items-center gap-2 h-7">
+              <span class="w-9 text-right font-mono-tech text-[11px] text-slate-500">${uLabel}</span>
+              <div class="flex-1 h-full rounded border border-dashed border-slate-800 bg-slate-900/50 flex items-center justify-between px-3 text-[10px] text-slate-600 font-mono-tech">
+                <span>— ESPACIO LIBRE DE RESERVA —</span>
+                <span>19"</span>
+              </div>
+            </div>
+          `;
+        } else if (slot.isTop) {
+          const it = slot.item;
+          const heightClass = it.uSize === 2 ? 'h-[60px]' : 'h-7';
+          html += `
+            <div class="flex items-center gap-2 ${heightClass}">
+              <span class="w-9 text-right font-mono-tech text-[11px] text-blue-400 font-bold">${uLabel}</span>
+              <div class="flex-1 h-full rounded-md px-3 flex items-center justify-between text-white shadow-sm border border-white/15" style="background-color: ${it.color};">
+                <div class="flex items-center gap-2 truncate">
+                  <span class="px-1.5 py-0.5 rounded bg-black/30 font-mono-tech text-[9px] font-bold">${it.badge}</span>
+                  <span class="text-xs font-semibold truncate">${it.name}</span>
+                  <span class="text-[10px] font-mono-tech opacity-80">(${it.uSize}U)</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="moveRackItem('${it.uid}', 1)" class="w-5 h-5 rounded bg-black/25 hover:bg-black/45 text-[10px]" title="Subir 1U"><i class="fa-solid fa-chevron-up"></i></button>
+                  <button onclick="moveRackItem('${it.uid}', -1)" class="w-5 h-5 rounded bg-black/25 hover:bg-black/45 text-[10px]" title="Bajar 1U"><i class="fa-solid fa-chevron-down"></i></button>
+                  <button onclick="removeRackItem('${it.uid}')" class="w-5 h-5 rounded bg-rose-950/60 hover:bg-rose-900 text-[10px]" title="Quitar equipo"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+      container.innerHTML = html;
+
+      // Botones del catálogo
+      document.getElementById('rack-catalog-buttons').innerHTML = RACK_EQUIPMENT_CATALOG.map(eq => `
+        <button onclick="addRackItem('${eq.type}')" class="p-2.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-left transition flex items-center justify-between gap-2 shadow-2xs">
+          <div>
+            <p class="text-xs font-semibold text-slate-800">${eq.name}</p>
+            <p class="text-[10px] text-slate-500 font-mono-tech">Altura: ${eq.u}U · ${eq.badge}</p>
+          </div>
+          <span class="w-6 h-6 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold">+</span>
+        </button>
+      `).join('');
+
+      // Justificación técnica
+      document.getElementById('rack-justification-box').innerHTML = rack.id === 'R1' ? `
+        <h4 class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-clipboard-check text-emerald-600"></i> Justificación Dimensionamiento R1 (MDF 42U)</h4>
+        <p class="text-slate-600 leading-relaxed">
+          El MDF concentra <strong>${links.length} enlaces horizontales</strong> de todas las oficinas administrativas. Para garantizar una reserva mínima del <strong>30% de crecimiento futuro</strong> exigida en las especificaciones técnicas:
+        </p>
+        <ul class="list-disc pl-4 space-y-1 text-slate-600">
+          <li>Se instalan <strong>4 Patch Panels de 24 puertos</strong> (96 puertos totales → 36,5% de reserva) con sus respectivos organizadores horizontales 1U.</li>
+          <li>Se disponen <strong>3 Switches 24p Gigabit</strong> para estaciones de trabajo/impresoras + <strong>1 Switch 24p PoE+</strong> para los 3 APs de oficinas, totalizando 96 puertos activos (36,5% reserva).</li>
+          <li>El gabinete de piso de <strong>42U</strong> mantiene <strong>${freeUPercent}% de unidades U libres</strong>, permitiendo futura expansión de servidores o telefonía IP.</li>
+        </ul>
+      ` : `
+        <h4 class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-clipboard-check text-emerald-600"></i> Justificación Dimensionamiento R2 (IDF Bodega 15U)</h4>
+        <p class="text-slate-600 leading-relaxed">
+          Ubicado en el muro de Oficina Bodega (colindante con el galpón de almacenaje), este gabinete mural de <strong>15U</strong> resuelve el desafío de distancia &gt; 90 m hacia Bodega y Patio de Carga:
+        </p>
+        <ul class="list-disc pl-4 space-y-1 text-slate-600">
+          <li>Atiende <strong>${links.length} enlaces</strong> (4 bocas Oficina Bodega, 2 APs Bodega a 6m, 1 AP Exterior IP67 y 4 Cámaras IP PoE+).</li>
+          <li>Incorpora <strong>1 Patch Panel 24p</strong> + <strong>1 Switch 24p PoE+ Industrial</strong> (54,2% de reserva en puertos) y bandeja de fibra óptica OM3 de 10 Gbps hacia el MDF.</li>
+          <li>Mantiene <strong>${freeUPercent}% de espacio libre en U</strong> y respaldo autónomo mediante UPS dedicada de 1.5 kVA.</li>
+        </ul>
+      `;
+    }
+
+    function addRackItem(type) {
+      const rack = state.racks[state.activeRackId];
+      const spec = RACK_EQUIPMENT_CATALOG.find(c => c.type === type);
+      if (!spec) return;
+
+      // Buscar primer bloque libre de tamaño spec.u desde arriba hacia abajo
+      const occupied = new Set();
+      rack.items.forEach(it => {
+        for (let k = 0; k < it.uSize; k++) occupied.add(it.uStart - k);
+      });
+
+      let foundU = null;
+      for (let u = rack.totalU; u >= spec.u; u--) {
+        let fits = true;
+        for (let k = 0; k < spec.u; k++) {
+          if (occupied.has(u - k)) { fits = false; break; }
+        }
+        if (fits) { foundU = u; break; }
+      }
+
+      if (!foundU) {
+        showToast(`No hay ${spec.u}U contiguas disponibles en ${rack.id}.`, 'warning');
+        return;
+      }
+
+      rack.items.push({
+        uid: 'eq-' + Date.now(),
+        uStart: foundU,
+        uSize: spec.u,
+        type: spec.type,
+        name: spec.name,
+        color: spec.color,
+        badge: spec.badge
+      });
+      refreshAllModules();
+      showToast(`${spec.name} agregado en U${foundU} de ${rack.id}.`, 'success');
+    }
+
+    function moveRackItem(uid, delta) {
+      const rack = state.racks[state.activeRackId];
+      const item = rack.items.find(i => i.uid === uid);
+      if (!item) return;
+
+      const targetStart = item.uStart + delta;
+      if (targetStart > rack.totalU || (targetStart - item.uSize + 1) < 1) return;
+
+      // Verificar colisión con otros equipos
+      const collision = rack.items.some(other => {
+        if (other.uid === uid) return false;
+        const aTop = targetStart, aBot = targetStart - item.uSize + 1;
+        const bTop = other.uStart, bBot = other.uStart - other.uSize + 1;
+        return !(aBot > bTop || aTop < bBot);
+      });
+
+      if (collision) {
+        showToast('Espacio ocupado por otro equipo en esa posición U.', 'warning');
+        return;
+      }
+
+      item.uStart = targetStart;
+      renderRacksModule();
+    }
+
+    function removeRackItem(uid) {
+      const rack = state.racks[state.activeRackId];
+      rack.items = rack.items.filter(i => i.uid !== uid);
+      refreshAllModules();
+      showToast('Equipo retirado del rack y cubicación recalculada.', 'info');
+    }
+
+    // =========================================================================
+    // 8. MÓDULO 3: REGISTRO DE ENLACES & CONEXIONADO TIA-606
+    // =========================================================================
+    function renderLinksTable() {
+      const links = generateAllLinks();
+      const search = (document.getElementById('links-search')?.value || '').toLowerCase();
+      const rackFilter = document.getElementById('links-filter-rack')?.value || 'ALL';
+      const roomFilter = document.getElementById('links-filter-room')?.value || 'ALL';
+
+      // Poblar selector de recintos si está vacío
+      const roomSelect = document.getElementById('links-filter-room');
+      if (roomSelect && roomSelect.options.length === 1) {
+        const uniqueRooms = [...new Set(links.map(l => l.room))];
+        uniqueRooms.forEach(rm => {
+          const opt = document.createElement('option');
+          opt.value = rm;
+          opt.textContent = rm;
+          roomSelect.appendChild(opt);
+        });
+      }
+
+      const filtered = links.filter(l => {
+        if (rackFilter !== 'ALL' && l.rack !== rackFilter) return false;
+        if (roomFilter !== 'ALL' && l.room !== roomFilter) return false;
+        if (search && !`${l.id} ${l.room} ${l.pp} ${l.sw} ${l.typeLabel}`.toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('links-table-body');
+      tbody.innerHTML = filtered.map(l => `
+        <tr class="hover:bg-blue-50/50 transition">
+          <td class="py-2 px-3 font-mono-tech font-bold text-blue-700">${l.id}</td>
+          <td class="py-2 px-3 font-medium text-slate-800">${l.room}</td>
+          <td class="py-2 px-3 text-slate-600">${l.typeLabel}</td>
+          <td class="py-2 px-3 text-[11px] ${l.cableType.includes('Exterior') ? 'text-purple-700 font-semibold' : 'text-slate-600'}">${l.cableType}</td>
+          <td class="py-2 px-3 text-right font-mono-tech text-slate-700">${l.horizontal.toFixed(1)}</td>
+          <td class="py-2 px-3 text-right font-mono-tech text-slate-700">${l.vertical.toFixed(1)}</td>
+          <td class="py-2 px-3 text-right font-mono-tech text-slate-500">${l.slack.toFixed(1)}</td>
+          <td class="py-2 px-3 text-right font-mono-tech font-bold ${l.compliant ? 'text-slate-900' : 'text-rose-600'}">${l.total.toFixed(1)} m</td>
+          <td class="py-2 px-3 text-center">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.compliant ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${l.compliant ? '≤ 90m OK' : 'EXCEDE'}
+            </span>
+          </td>
+          <td class="py-2 px-3 font-mono-tech text-slate-700">${l.pp}</td>
+          <td class="py-2 px-3 font-mono-tech text-slate-700">${l.sw}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. MÓDULO 4: CUBICACIÓN DINÁMICA & PRESUPUESTO EN CLP + IVA (19%)
+    // =========================================================================
+    function computeBudgetData() {
+      const links = generateAllLinks();
+      const indoorLinks = links.filter(l => !l.cableType.includes('Exterior'));
+      const outdoorLinks = links.filter(l => l.cableType.includes('Exterior'));
+
+      const rawIndoorMeters = indoorLinks.reduce((s, l) => s + l.total, 0);
+      const rawOutdoorMeters = outdoorLinks.reduce((s, l) => s + l.total, 0);
+
+      // 10% de merma reglamentaria sobre el metraje total
+      const totalIndoorWithWaste = Math.ceil(rawIndoorMeters * 1.10);
+      const totalOutdoorWithWaste = Math.ceil(rawOutdoorMeters * 1.10);
+
+      const boxesIndoor305 = Math.ceil(totalIndoorWithWaste / 305);
+      const boxesOutdoor305 = Math.max(1, Math.ceil(totalOutdoorWithWaste / 305));
+
+      const doubleOutlets = state.nodes.filter(n => n.type === 'double').length;
+      const singleOutlets = state.nodes.filter(n => n.type === 'single').length;
+      const totalJacks = doubleOutlets * 2 + singleOutlets; // Los AP y cámaras usan plug RJ45 directo o jack en caja estanca
+      const apCount = state.nodes.filter(n => n.type === 'ap').length;
+      const camCount = state.nodes.filter(n => n.type === 'cam').length;
+      const patchCordsCount = totalJacks + apCount + camCount;
+
+      // Contar equipamiento desde R1 y R2
+      const allRackItems = [...state.racks.R1.items, ...state.racks.R2.items];
+      const pp24Count  = allRackItems.filter(i => i.type === 'patch24').length;
+      const org1uCount = allRackItems.filter(i => i.type === 'org1u').length;
+      const sw24Count  = allRackItems.filter(i => i.type === 'sw24').length;
+      const swPoeCount = allRackItems.filter(i => i.type === 'sw24poe').length;
+      const nvrCount   = allRackItems.filter(i => i.type === 'nvr').length;
+      const routerCount= allRackItems.filter(i => i.type === 'router').length;
+      const upsCount   = allRackItems.filter(i => i.type === 'ups').length;
+      const pduCount   = allRackItems.filter(i => i.type === 'pdu').length;
+
+      const items = [
+        // 1. Cableado y Conectividad Pasiva
+        { cat: '1. Cableado y Pasivos', desc: `Cable U/UTP Cat 6 LSZH 23AWG Caja 305m (${totalIndoorWithWaste} m c/merma 10%)`, source: 'Intcomex Chile', unit: 'Caja 305m', qty: boxesIndoor305, price: 148900 },
+        { cat: '1. Cableado y Pasivos', desc: `Cable U/UTP Cat 6 Exterior Doble Chaqueta PE UV (${totalOutdoorWithWaste} m c/merma)`, source: 'Dartel Electricidad', unit: 'Caja 305m', qty: boxesOutdoor305, price: 189500 },
+        { cat: '1. Cableado y Pasivos', desc: 'Jack Modular RJ45 Cat 6 Keystone 90°/180° (Puestos de trabajo)', source: 'Intcomex Chile', unit: 'Unidad', qty: totalJacks, price: 3490 },
+        { cat: '1. Cableado y Pasivos', desc: 'Faceplate Doble (2 bocas) + Caja Sobreponer Blanca', source: 'Sodimac Constructor', unit: 'Kit', qty: doubleOutlets, price: 2890 },
+        { cat: '1. Cableado y Pasivos', desc: 'Faceplate Simple (1 boca) + Caja Sobreponer Blanca', source: 'Sodimac Constructor', unit: 'Kit', qty: singleOutlets, price: 2490 },
+        { cat: '1. Cableado y Pasivos', desc: 'Patch Cord Cat 6 LSZH 2,0 m Certificado (Área de trabajo)', source: 'Intcomex Chile', unit: 'Unidad', qty: totalJacks, price: 2990 },
+        { cat: '1. Cableado y Pasivos', desc: 'Patch Cord Cat 6 LSZH 0,5 m Certificado (Ordenamiento Rack)', source: 'Intcomex Chile', unit: 'Unidad', qty: patchCordsCount, price: 1990 },
+        { cat: '1. Cableado y Pasivos', desc: 'Plug RJ45 Cat 6 Blindado + Bota + Caja Estanca IP65 (APs y Cámaras)', source: 'Dartel Electricidad', unit: 'Kit', qty: (apCount + camCount) * 2, price: 3200 },
+        { cat: '1. Cableado y Pasivos', desc: 'Enlace Troncal Fibra Óptica Multimodo OM3 6 Hilos Preconectorizado (45m) R1–R2', source: 'EECOL Industrial', unit: 'Tramo', qty: 1, price: 145000 },
+
+        // 2. Canalización TIA-569
+        { cat: '2. Canalización TIA-569', desc: 'Bandeja Portacables Electrozincada Ranurada 150×50mm (Tira 3m + Soportes)', source: 'Dartel Electricidad', unit: 'Tira 3m', qty: 32, price: 18900 },
+        { cat: '2. Canalización TIA-569', desc: 'Canaleta PVC DLP 40×20mm c/tabique (Bajada oficinas 2,70m a 0,40m, tira 2m)', source: 'Sodimac Constructor', unit: 'Tira 2m', qty: 38, price: 4290 },
+        { cat: '2. Canalización TIA-569', desc: 'Tubería Conduit EMT Galvanizada 3/4" (Bajada bodega 6,0m + coplas/abrazaderas)', source: 'Sodimac Constructor', unit: 'Tira 3m', qty: 18, price: 5490 },
+        { cat: '2. Canalización TIA-569', desc: 'Etiquetado Industrial Termocontraíble / Autolaminado Norma TIA-606', source: 'EECOL Industrial', unit: 'Rollos', qty: 3, price: 24500 },
+
+        // 3. Equipamiento de Racks, Activos, Wi-Fi y CCTV
+        { cat: '3. Racks y Equipamiento', desc: 'Gabinete Rack Piso 42U 19" 800×1000mm Puerta Vidrio Templado + Ventilación (R1 MDF)', source: 'Intcomex Chile', unit: 'Unidad', qty: 1, price: 589000 },
+        { cat: '3. Racks y Equipamiento', desc: 'Gabinete Rack Mural 15U 19" 600×600mm Abatible con Llave (R2 IDF Bodega)', source: 'Intcomex Chile', unit: 'Unidad', qty: 1, price: 195000 },
+        { cat: '3. Racks y Equipamiento', desc: 'Patch Panel Cat 6 24 Puertos 1U 19" con Barra Trasera', source: 'Intcomex Chile', unit: 'Unidad', qty: pp24Count, price: 48900 },
+        { cat: '3. Racks y Equipamiento', desc: 'Organizador Horizontal de Cables 1U 19" con Tapa Ranurada', source: 'Intcomex Chile', unit: 'Unidad', qty: org1uCount, price: 11900 },
+        { cat: '3. Racks y Equipamiento', desc: 'Switch Administrable Capa 2 24 Puertos Gigabit 10/100/1000 + SFP', source: 'Intcomex Chile', unit: 'Unidad', qty: sw24Count, price: 215000 },
+        { cat: '3. Racks y Equipamiento', desc: 'Switch Administrable 24 Puertos Gigabit PoE+ (802.3at 370W)', source: 'Intcomex Chile', unit: 'Unidad', qty: swPoeCount, price: 385000 },
+        { cat: '3. Racks y Equipamiento', desc: 'Router / Firewall Empresarial Dual-WAN Gigabit VPN', source: 'Intcomex Chile', unit: 'Unidad', qty: routerCount, price: 245000 },
+        { cat: '3. Racks y Equipamiento', desc: 'Access Point Wi-Fi 6 Empresarial Dual-Band PoE+ (Interior)', source: 'Intcomex Chile', unit: 'Unidad', qty: Math.max(0, apCount - 1), price: 139000 },
+        { cat: '3. Racks y Equipamiento', desc: 'Access Point Wi-Fi 6 Exterior IP67 Alta Ganancia PoE+ (Patio de Carga)', source: 'Intcomex Chile', unit: 'Unidad', qty: 1, price: 229000 },
+        { cat: '3. Racks y Equipamiento', desc: 'Cámara IP Bullet/Domo 4MP PoE+ IR 40m IP67 WDR (Interior/Exterior)', source: 'Intcomex Chile', unit: 'Unidad', qty: camCount, price: 89900 },
+        { cat: '3. Racks y Equipamiento', desc: 'NVR 8 Canales IP 4K + Disco Duro Vigilancia WD Purple 4TB', source: 'Intcomex Chile', unit: 'Kit', qty: nvrCount, price: 265000 },
+        { cat: '3. Racks y Equipamiento', desc: 'UPS Rackeable Online Doble Conversión 2kVA/1.5kVA 2U + PDU 8 Tomas', source: 'EECOL Industrial', unit: 'Kit', qty: upsCount, price: 349000 },
+
+        // 4. Herramientas, Arriendos y Certificación
+        { cat: '4. Herramientas y Cert.', desc: 'Arriendo Plataforma Elevadora Tijera Eléctrica (Trabajo Bodega 6,0 m — 5 días)', source: 'Rentamaq La Serena', unit: 'Día', qty: 5, price: 68000 },
+        { cat: '4. Herramientas y Cert.', desc: 'Arriendo Certificador de Redes Fluke Networks DSX-5000 (Certificación 72 enlaces)', source: 'Instrum Chile', unit: 'Día', qty: 2, price: 115000 },
+        { cat: '4. Herramientas y Cert.', desc: 'Consumibles menores, fijaciones, tarugos Fischer, amarras UV y EPP altura', source: 'Sodimac Constructor', unit: 'Global', qty: 1, price: 145000 },
+
+        // 5. Mano de Obra Especializada (10 días hábiles, cuadrilla 2 técnicos + 1 supervisor)
+        { cat: '5. Mano de Obra', desc: 'Supervisor de Terreno / Ingeniero Redes (10 días hábiles × 9h/día)', source: 'Tarifa Contratista', unit: 'Día', qty: 10, price: 95000 },
+        { cat: '5. Mano de Obra', desc: 'Cuadrilla 2 Técnicos Instaladores Turno Diurno (Canalización oficinas/bodega — 6 días)', source: 'Tarifa Contratista', unit: 'Día Cuadrilla', qty: 6, price: 130000 },
+        { cat: '5. Mano de Obra', desc: 'Cuadrilla 2 Técnicos Turno Vespertino/Nocturno (Cableado/remate oficinas fuera horario — 4 días)', source: 'Tarifa + Recargo 35%', qty: 4, price: 175500 }
+      ];
+
+      let netTotal = 0;
+      items.forEach((it, idx) => {
+        it.index = idx + 1;
+        it.subtotal = it.qty * it.price;
+        netTotal += it.subtotal;
+      });
+
+      const iva = Math.round(netTotal * 0.19);
+      const grandTotal = netTotal + iva;
+
+      return {
+        items,
+        netTotal,
+        iva,
+        grandTotal,
+        totalMetersWithWaste: totalIndoorWithWaste + totalOutdoorWithWaste,
+        linksCount: links.length
+      };
+    }
+
+    function formatCLP(val) {
+      return '$' + Math.round(val).toLocaleString('es-CL');
+    }
+
+    function renderBudgetModule() {
+      const data = computeBudgetData();
+
+      document.getElementById('budget-summary-cards').innerHTML = `
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase text-slate-400">Metraje Total Cable UTP</p>
+          <p class="text-xl font-extrabold font-mono-tech text-slate-900 mt-1">${data.totalMetersWithWaste.toLocaleString('es-CL')} m</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Incluye holguras + 10% merma</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase text-slate-400">Subtotal Neto (CLP)</p>
+          <p class="text-xl font-extrabold font-mono-tech text-blue-700 mt-1">${formatCLP(data.netTotal)}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Materiales + Equipos + MO</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-semibold uppercase text-slate-400">IVA (19% Chile)</p>
+          <p class="text-xl font-extrabold font-mono-tech text-slate-700 mt-1">${formatCLP(data.iva)}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Impuesto al Valor Agregado</p>
+        </div>
+        <div class="bg-slate-900 text-white rounded-xl p-4 border border-slate-800 shadow-md">
+          <p class="text-[11px] font-semibold uppercase text-blue-300">Total General con IVA</p>
+          <p class="text-xl font-extrabold font-mono-tech text-emerald-400 mt-1">${formatCLP(data.grandTotal)}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Llave en mano certificado</p>
+        </div>
+      `;
+
+      document.getElementById('budget-table-body').innerHTML = data.items.map(it => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-mono-tech text-slate-500">${String(it.index).padStart(2, '0')}</td>
+          <td class="py-2 px-3 font-semibold text-slate-700 whitespace-nowrap">${it.cat}</td>
+          <td class="py-2 px-3 text-slate-800">${it.desc}</td>
+          <td class="py-2 px-3 text-[11px] text-slate-500 whitespace-nowrap">${it.source}</td>
+          <td class="py-2 px-3 text-center text-slate-600">${it.unit}</td>
+          <td class="py-2 px-3 text-right font-mono-tech font-bold text-slate-900">${it.qty}</td>
+          <td class="py-2 px-3 text-right font-mono-tech text-slate-600">${formatCLP(it.price)}</td>
+          <td class="py-2 px-3 text-right font-mono-tech font-semibold text-slate-900">${formatCLP(it.subtotal)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('budget-table-foot').innerHTML = `
+        <tr>
+          <td colspan="7" class="py-2.5 px-3 text-right uppercase text-xs text-slate-600">Subtotal Neto Proyecto (CLP)</td>
+          <td class="py-2.5 px-3 text-right font-mono-tech text-sm">${formatCLP(data.netTotal)}</td>
+        </tr>
+        <tr>
+          <td colspan="7" class="py-2 px-3 text-right uppercase text-xs text-slate-600">IVA (19%)</td>
+          <td class="py-2 px-3 text-right font-mono-tech text-sm">${formatCLP(data.iva)}</td>
+        </tr>
+        <tr class="bg-slate-900 text-white">
+          <td colspan="7" class="py-3 px-3 text-right uppercase text-xs tracking-wider text-blue-300">Total General Presupuesto Llave en Mano (CLP IVA Incluido)</td>
+          <td class="py-3 px-3 text-right font-mono-tech text-base text-emerald-400">${formatCLP(data.grandTotal)}</td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // 10. MÓDULO 5: CARTA GANTT (10 DÍAS) & MATRIZ DE RIESGOS
+    // =========================================================================
+    function renderGanttAndRisks() {
+      const tasks = [
+        { id: 'T1', name: 'Replanteo en terreno, trazado y habilitación Sala Telecom (MDF) e IDF', shift: 'Diurno 08:30–18:00', resp: 'Supervisor + 2 Téc.', days: [1], color: 'bg-blue-600' },
+        { id: 'T2', name: 'Instalación bandeja portacables cielo falso y canaleta DLP en oficinas', shift: 'Diurno 08:30–18:00', resp: '2 Técnicos', days: [1, 2, 3], color: 'bg-blue-600' },
+        { id: 'T3', name: 'Montaje bandeja 6,0m y bajadas conduit EMT en Bodega (zona segregada)', shift: 'Diurno c/Plataforma', resp: '2 Técnicos (Altura)', days: [3, 4, 5], color: 'bg-amber-500' },
+        { id: 'T4', name: 'Tendido de cable UTP Cat 6 LSZH y conectorización puestos en oficinas', shift: 'Fuera Horario 18:15+', resp: '2 Técnicos', days: [4, 5, 6, 7], color: 'bg-indigo-600' },
+        { id: 'T5', name: 'Tendido troncal Fibra OM3, cable UTP bodega y cable exterior PE Patio Carga', shift: 'Diurno c/Plataforma', resp: '2 Técnicos', days: [6, 7], color: 'bg-amber-500' },
+        { id: 'T6', name: 'Montaje gabinetes R1 (42U) y R2 (15U), patch panels, switches, UPS y peinado', shift: 'Diurno 08:30–18:00', resp: 'Supervisor + 1 Téc.', days: [7, 8], color: 'bg-blue-600' },
+        { id: 'T7', name: 'Montaje y configuración Access Points Wi-Fi 6 (6) y Cámaras IP + NVR (4)', shift: 'Diurno / Segregado', resp: 'Supervisor + 2 Téc.', days: [8, 9], color: 'bg-emerald-600' },
+        { id: 'T8', name: 'Etiquetado TIA-606 y Certificación 100% enlaces con Fluke DSX-5000', shift: 'Diurno / Vespertino', resp: 'Supervisor + 1 Téc.', days: [9, 10], color: 'bg-emerald-600' },
+        { id: 'T9', name: 'Entrega carpeta técnica, planos As-Built y marcha blanca con cliente', shift: 'Diurno 08:30–18:00', resp: 'Supervisor', days: [10], color: 'bg-slate-800' }
+      ];
+
+      document.getElementById('gantt-table-body').innerHTML = tasks.map(t => {
+        let dayCells = '';
+        for (let d = 1; d <= 10; d++) {
+          const active = t.days.includes(d);
+          dayCells += `
+            <td class="p-1 text-center border-l border-slate-100">
+              ${active ? `<div class="h-5 rounded ${t.color} shadow-2xs"></div>` : ''}
+            </td>
+          `;
+        }
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-mono-tech font-bold text-slate-600">${t.id}</td>
+            <td class="py-2 px-3 font-medium text-slate-800">${t.name}</td>
+            <td class="py-2 px-3 text-[11px] text-slate-600">${t.shift}</td>
+            <td class="py-2 px-3 text-[11px] font-semibold text-slate-700">${t.resp}</td>
+            ${dayCells}
+          </tr>
+        `;
+      }).join('');
+
+      const risks = [
+        { code: 'R-01', cat: 'Seguridad (Altura)', desc: 'Caída de distinto nivel o caída de herramientas durante montaje de bandeja y APs a 6,0 m en bodega.', p: 3, i: 5, mit: 'Uso obligatorio de plataforma elevadora tijera certificada, arnés de seguridad de cuerpo completo con doble cabo de vida, casco con barbiquejo y portaherramientas amarrado.' },
+        { code: 'R-02', cat: 'Seguridad (Tránsito)', desc: 'Colisión o atropello por operación simultánea de grúas horquilla en bodega (08:00 a 18:00).', p: 4, i: 5, mit: 'Segregación física del pasillo intervenido con conos, barreras extensibles y señalética; coordinación diaria con Jefe de Bodega y chaleco reflectante alta visibilidad.' },
+        { code: 'R-03', cat: 'Técnico (Normativa)', desc: 'Superación del límite de 90 m de enlace permanente hacia Patio de Carga y andenes exteriores.', p: 4, i: 4, mit: 'Implementación de Rack Secundario R2 (IDF Bodega) enlazado por Fibra Óptica OM3 al MDF, manteniendo el enlace UTP más largo en 64,8 m.' },
+        { code: 'R-04', cat: 'Operativo / Plazo', desc: 'Interferencia con jornadas administrativas de oficinas (08:30–18:00) y atrasos en los 10 días hábiles.', p: 3, i: 4, mit: 'Ejecución exclusiva de canalización en turno diurno y programación de tendido/remate de cables en turno vespertino/nocturno (18:15+) sin interrumpir operaciones.' },
+        { code: 'R-05', cat: 'Ambiental (Exterior)', desc: 'Degradación prematura de chaqueta de cable UTP o ingreso de humedad en AP/Cámaras del Patio de Carga.', p: 3, i: 3, mit: 'Uso estricto de cable UTP Cat 6 Exterior doble chaqueta PE resistente a UV, cajas estancas IP65 con prensaestopas y goteo (drip-loop) en acometidas.' },
+        { code: 'R-06', cat: 'Costo / Suministro', desc: 'Quiebre de stock local en La Serena de switches PoE+ o cable LSZH generando sobrecostos de flete.', p: 2, i: 3, mit: 'Orden de compra anticipada en día 1 a distribuidor mayorista (Intcomex/Dartel) con despacho consolidado a obra y reserva del 10% de merma.' }
+      ];
+
+      document.getElementById('risks-table-body').innerHTML = risks.map(r => {
+        const score = r.p * r.i;
+        const badge = score >= 15
+          ? 'bg-rose-100 text-rose-800 border-rose-300'
+          : score >= 10
+            ? 'bg-amber-100 text-amber-800 border-amber-300'
+            : 'bg-emerald-100 text-emerald-800 border-emerald-300';
+        const levelText = score >= 15 ? 'CRÍTICO' : score >= 10 ? 'ALTO' : 'MODERADO';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-mono-tech font-bold text-slate-700">${r.code}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${r.cat}</td>
+            <td class="py-2.5 px-3 text-slate-700">${r.desc}</td>
+            <td class="py-2.5 px-3 text-center font-mono-tech">${r.p}</td>
+            <td class="py-2.5 px-3 text-center font-mono-tech">${r.i}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge}">${score} (${levelText})</span>
+            </td>
+            <td class="py-2.5 px-3 text-slate-600 leading-relaxed">${r.mit}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 11. MÓDULO 6: INFORME TÉCNICO EJECUTIVO & ACTUALIZACIÓN GLOBAL
+    // =========================================================================
+    function renderExecutiveReport() {
+      const links = generateAllLinks();
+      const budget = computeBudgetData();
+      const maxLen = Math.max(...links.map(l => l.total));
+
+      document.getElementById('report-kpis-grid').innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[10px] uppercase font-bold text-slate-400">Enlaces Totales</span>
+          <p class="text-lg font-extrabold font-mono-tech text-slate-900">${links.length} enlaces</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[10px] uppercase font-bold text-slate-400">Enlace Más Largo</span>
+          <p class="text-lg font-extrabold font-mono-tech text-emerald-700">${maxLen.toFixed(1)} m (≤ 90m)</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[10px] uppercase font-bold text-slate-400">Cableado Cubicado</span>
+          <p class="text-lg font-extrabold font-mono-tech text-blue-700">${budget.totalMetersWithWaste.toLocaleString('es-CL')} m</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[10px] uppercase font-bold text-slate-400">Inversión Total c/IVA</span>
+          <p class="text-lg font-extrabold font-mono-tech text-slate-900">${formatCLP(budget.grandTotal)}</p>
+        </div>
+      `;
+
+      const r1Used = state.racks.R1.items.reduce((a, b) => a + b.uSize, 0);
+      const r2Used = state.racks.R2.items.reduce((a, b) => a + b.uSize, 0);
+      document.getElementById('report-racks-summary').innerHTML = `
+        <p><strong>• Rack R1 (MDF Sala Telecom):</strong> Gabinete Piso 42U · ${r1Used}U ocupadas / ${42 - r1Used}U libres (${(((42 - r1Used) / 42) * 100).toFixed(1)}% reserva).</p>
+        <p><strong>• Rack R2 (IDF Oficina Bodega):</strong> Gabinete Mural 15U · ${r2Used}U ocupadas / ${15 - r2Used}U libres (${(((15 - r2Used) / 15) * 100).toFixed(1)}% reserva).</p>
+        <p><strong>• Interconexión Troncal:</strong> Fibra Óptica Multimodo OM3 10Gbps entre R1-U38 y R2-U14.</p>
+      `;
+
+      document.getElementById('report-budget-summary').innerHTML = `
+        <div class="flex justify-between"><span>Subtotal Neto Materiales, Equipos y MO:</span><strong class="font-mono-tech">${formatCLP(budget.netTotal)}</strong></div>
+        <div class="flex justify-between"><span>IVA (19%):</span><strong class="font-mono-tech">${formatCLP(budget.iva)}</strong></div>
+        <div class="flex justify-between pt-1.5 border-t border-slate-300 text-sm text-slate-900"><span>TOTAL GENERAL PROYECTO:</span><strong class="font-mono-tech text-blue-700">${formatCLP(budget.grandTotal)}</strong></div>
+      `;
+    }
+
+    function updateTopKPIs() {
+      const links = generateAllLinks();
+      const budget = computeBudgetData();
+      const maxLen = links.length ? Math.max(...links.map(l => l.total)) : 0;
+      const allCompliant = links.every(l => l.compliant);
+
+      document.getElementById('kpi-total-links').textContent = `${links.length} enlaces`;
+      document.getElementById('kpi-max-length').textContent = `${maxLen.toFixed(1)} m`;
+      document.getElementById('kpi-max-length').className = `text-base font-bold font-mono-tech mt-0.5 ${allCompliant ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('kpi-cable-meters').textContent = `${budget.totalMetersWithWaste.toLocaleString('es-CL')} m`;
+      document.getElementById('kpi-compliance').textContent = allCompliant ? '100% CUMPLE' : 'REVISAR >90m';
+      document.getElementById('kpi-compliance').className = `text-base font-bold font-mono-tech mt-0.5 ${allCompliant ? 'text-emerald-600' : 'text-rose-600'}`;
+    }
+
+    // =========================================================================
+    // 12. NAVEGACIÓN DE PESTAÑAS Y UTILIDADES UI
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.className = isActive
+          ? 'nav-btn active px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 whitespace-nowrap transition bg-blue-600 text-white shadow'
+          : 'nav-btn px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 whitespace-nowrap transition';
+      });
+
+      if (tabId === 'cad') {
+        setTimeout(() => { resizeCanvas(); resetView(); }, 30);
+      } else if (tabId === 'racks') {
+        renderRacksModule();
+      } else if (tabId === 'links') {
+        renderLinksTable();
+      } else if (tabId === 'budget') {
+        renderBudgetModule();
+      } else if (tabId === 'gantt') {
+        renderGanttAndRisks();
+      } else if (tabId === 'report') {
+        renderExecutiveReport();
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-900 border-emerald-700 text-emerald-100',
+        warning: 'bg-amber-900 border-amber-700 text-amber-100',
+        info:    'bg-slate-900 border-slate-700 text-slate-100'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium flex items-center gap-2 transition-opacity duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function refreshAllModules() {
+      updateTopKPIs();
+      updateInspector();
+      updateRoomSummary();
+      renderCanvas();
+      renderRacksModule();
+      renderLinksTable();
+      renderBudgetModule();
+      renderExecutiveReport();
+    }
+
+    function resetToOptimalCase() {
+      const defaults = buildOptimalDefaultState();
+      state.nodes = defaults.nodes;
+      state.racks = defaults.racks;
+      state.selectedNodeId = 'OA-07';
+      refreshAllModules();
+      resetView();
+      showToast('Caso resuelto óptimo cargado (72 enlaces certificados ≤ 90m, R1 MDF + R2 IDF).', 'success');
+    }
+
+    // =========================================================================
+    // 13. INICIALIZACIÓN AL CARGAR LA PÁGINA
+    // =========================================================================
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      const defaults = buildOptimalDefaultState();
+      state.nodes = defaults.nodes;
+      state.racks = defaults.racks;
+      renderGanttAndRisks();
+      refreshAllModules();
+      resizeCanvas();
+      resetView();
+    };
+  </script>
+</body>
+</html>
